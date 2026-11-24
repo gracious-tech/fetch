@@ -110,16 +110,16 @@ describe('build_extra_overlay', () => {
         expect(read_extra('fra_a').book_names['gen']!.normal).toBe("C")
     })
 
-    it("Prefers a donor with a heading per chapter over a higher-ranked coarser one",
-            ({expect}) => {
-        translation('ara_target', {psa: {chapters: [null, null]}}, {year: 2000})
-        // Recommended, but only one heading for two chapters (like psalter book divisions)
-        translation('ara_rec', {psa: {chapters: ["Book 1", null]}},
+    it("Prefers a donor with per-chapter headings over a higher-ranked one", ({expect}) => {
+        translation('ara_target', {psa: {chapters: [null, null, null]}}, {year: 2000})
+        // Recommended, but only one heading for three chapters (like psalter book divisions)
+        translation('ara_rec', {psa: {chapters: ["Book 1", null, null]}},
             {year: 2010, tags: ['recommended']})
-        translation('ara_fine', {psa: {chapters: ["Psalm 1", "Psalm 2"]}}, {year: 1990})
+        // Missing a heading for one chapter is still fine-grained enough
+        translation('ara_fine', {psa: {chapters: ["Psalm 1", null, "Psalm 3"]}}, {year: 1990})
         // Book only a coarse donor has, which is still used as a fallback
-        translation('ara_only', {psa: {}, pro: {chapters: ["Proverbs", null]}}, {year: 1980})
-        translation('ara_target2', {pro: {chapters: [null, null]}}, {year: 2000})
+        translation('ara_only', {psa: {}, pro: {chapters: ["Proverbs", null, null]}}, {year: 1980})
+        translation('ara_target2', {pro: {chapters: [null, null, null]}}, {year: 2000})
         build_extra_overlay()
         // From ara_fine, not ara_rec ("Book 1")
         expect(read_extra('ara_target').chapter_headings['psa']![1]).toBe("Psalm 1")

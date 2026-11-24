@@ -12,10 +12,10 @@ import type {TranslationSourceMeta} from './types.js'
 import type {DistTranslationExtra} from './shared_types.js'
 
 
-// Whether a book's sections are at least as numerous as its chapters (chapter_headings has an
-// unused index 0)
+// Whether a book has roughly a heading per chapter, tolerating some that share or lack one
+// (chapter_headings has an unused index 0)
 function has_per_chapter_headings(extra:DistTranslationExtra, book:string):boolean{
-    return extra.sections[book]!.length >= extra.chapter_headings[book]!.length - 1
+    return extra.sections[book]!.length * 2 >= extra.chapter_headings[book]!.length - 1
 }
 
 

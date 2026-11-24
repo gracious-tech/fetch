@@ -901,3 +901,20 @@ describe("usx_to_json_typst tables and pre-verse content", () => {
         expect(joined.split('[').length).toBe(joined.split(']').length)
     })
 })
+
+
+/**
+ * @vitest-environment jsdom
+ */
+describe("usx_to_json_typst heading footnotes", () => {
+
+    it("excludes footnote text from headings", ({expect}) => {
+        const output = usx_to_json_typst(`<usx version="3.0"><book code="JOL" style="id">Book</book>
+    <chapter number="1" style="c" sid="JOL 1"/>
+    <para style="s1">Heading<note caller="+" style="f"><char style="fr">1:0 </char><char style="ft">A note.</char></note></para>
+    <para style="p"><verse number="1" style="v" sid="JOL 1:1"/>Text<verse eid="JOL 1:1"/></para>
+    <chapter eid="JOL 1"/></usx>`)
+        expect(output.contents[1]![1]![1]).toContain('== Heading\n')
+        expect(output.contents[1]![1]!.join('')).not.toContain('A note.')
+    })
+})

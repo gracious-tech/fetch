@@ -379,6 +379,17 @@ describe("usx_to_json_txt", () => {
             expect(output.contents[1]![1]).toContainEqual({type: 'note', contents: 'A footnote.'})
         })
 
+        // A footnote attached to a heading isn't run into the heading's text
+        it("excludes footnote text from headings", ({expect}) => {
+            const {output} = convert('jol', `
+                <chapter number="1" style="c" sid="JOL 1"/>
+                <para style="s1">Heading<note caller="+" style="f"><char style="fr">1:0 </char><char style="ft">A note.</char></note></para>
+                <para style="p"><verse number="1" style="v" sid="JOL 1:1"/>Text<verse eid="JOL 1:1"/></para>
+                <chapter eid="JOL 1"/>`)
+            expect(output.contents[1]![1]).toContainEqual(
+                {type: 'heading', contents: 'Heading', level: 2})
+        })
+
         // Cross-reference notes (style x) are dropped (handled by a separate system)
         it("drops cross-reference notes", ({expect}) => {
             const {output} = convert('jol', `

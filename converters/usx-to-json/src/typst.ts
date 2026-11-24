@@ -1,7 +1,7 @@
 
 import {escape_typst, escape_typst_postfix} from 'typst-utils'
 
-import {parse_usx} from './common.js'
+import {parse_usx, text_without_notes} from './common.js'
 import {ignored_elements, ignored_para_styles, ignored_char_styles, ignored_note_styles,
     headings_major, headings_regular, headings_minor, non_para_para} from './elements.js'
 import type {BibleJsonTypst} from './shared_types.js'
@@ -330,26 +330,26 @@ export function usx_to_json_typst(xml:string, parser=DOMParser,
         // Convert heading reference ranges to #mr[...] / #sr[...] (before the heading checks below,
         // as both lists include them for html/txt's sake)
         if (heading_range_styles.includes(style)){
-            add_typst(state, `#${style}[${escape_text(child.textContent!)}]\n`, true)
+            add_typst(state, `#${style}[${escape_text(text_without_notes(child))}]\n`, true)
             continue
         }
 
         // Convert major headings to `= ...`
         // TODO Not currently supporting nested elements within heading contents (like <char>)
         if (headings_major.includes(style)){
-            add_typst(state, `= ${escape_text(child.textContent!)}\n`, true)
+            add_typst(state, `= ${escape_text(text_without_notes(child))}\n`, true)
             continue
         }
 
         // Convert section headings to `== ...`
         if (headings_regular.includes(style)) {
-            add_typst(state, `== ${escape_text(child.textContent!)}\n`, true)
+            add_typst(state, `== ${escape_text(text_without_notes(child))}\n`, true)
             continue
         }
 
         // Convert minor headings to `=== ...`
         if (headings_minor.includes(style)) {
-            add_typst(state, `=== ${escape_text(child.textContent!)}\n`, true)
+            add_typst(state, `=== ${escape_text(text_without_notes(child))}\n`, true)
             continue
         }
 

@@ -1,5 +1,5 @@
 
-import {parse_usx} from './common.js'
+import {parse_usx, text_without_notes} from './common.js'
 import {ignored_elements, ignored_para_styles, ignored_char_styles, ignored_note_styles,
     headings_major, headings_regular, headings_minor} from './elements.js'
 import type {BibleJsonHtml} from './shared_types'
@@ -122,19 +122,22 @@ export function usx_to_json_html(xml:string, alignment=true, parser=DOMParser,
         // Convert major headings to <h2>
         // TODO Not currently supporting nested elements within heading contents (like <char>)
         if (headings_major.includes(style)){
-            add_html(state, `<h2 class="fb-${style}">${escape_text(child.textContent)}</h2>`, true)
+            add_html(state,
+                `<h2 class="fb-${style}">${escape_text(text_without_notes(child))}</h2>`, true)
             continue
         }
 
         // Convert section headings to <h4>
         if (headings_regular.includes(style)) {
-            add_html(state, `<h4 class="fb-${style}">${escape_text(child.textContent)}</h4>`, true)
+            add_html(state,
+                `<h4 class="fb-${style}">${escape_text(text_without_notes(child))}</h4>`, true)
             continue
         }
 
         // Convert minor headings to <h5>
         if (headings_minor.includes(style)) {
-            add_html(state, `<h5 class="fb-${style}">${escape_text(child.textContent)}</h5>`, true)
+            add_html(state,
+                `<h5 class="fb-${style}">${escape_text(text_without_notes(child))}</h5>`, true)
             continue
         }
 

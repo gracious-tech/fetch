@@ -443,6 +443,33 @@ export function pre_convert_specific(translation:string, book:string, contents:s
         contents = contents.replace(/\\c 2 *\n(?:\\[qb]\d* *\n)*(?=\\c 2[^\d])/, '')
     }
 
+    // tha_bib (USX) separates every Thai word with "/" (a word-segmentation artifact) — replace
+    // each with a zero-width space (Thai's usual break hint), or drop it beside whitespace. A
+    // space-flanked " / " is a genuine poetic line divider in footnote quotes so is kept. Gated
+    // on a slash between Thai letters so an upstream-fixed revision is left untouched.
+    if (translation === 'tha_bib' && /[\u0E00-\u0E7F]\/[\u0E00-\u0E7F]/.test(contents)){
+        // Split on tags so only text nodes are touched (odd indexes are the captured tags)
+        contents = contents.split(/(<[^>]*>)/).map((part, i) => i % 2 ? part
+            : part.replace(/(\s?)\/(\s?)/g, (slash, before:string, after:string) =>
+                before && after ? slash : before || after || '\u200B')).join('')
+    }
+
+    // spa_pddpt (USX) wraps each omitted verse's empty markers in "[[ ]]" (e.g. MAT 17:21), which
+    // leaves stray brackets in the previous and omitted verses — drop the brackets
+    if (translation === 'spa_pddpt'){
+        contents = contents
+            .replace(/\s?\[\[\s?(?=<verse )/g, '')
+            .replace(/(<verse [^>]*sid="[^"]*"\s*\/>)\]\]/g, '$1')
+    }
+
+    // swh_swa MAT 6:13's footnote on the doxology leaked into the verse text, with "is" left from
+    // its marker — restore it as a footnote ("Some old manuscripts have: For yours is…")
+    if (translation === 'swh_swa' && book === 'mat'){
+        contents = contents.replace(
+            /(yule Mwovu\.) is (Baadhi ya makala za zamani zina); ([^\\\n]+?)\s*$/m,
+            '$1\\f + \\fr 6:13 \\ft $2: \\fq $3\\f*')
+    }
+
     return contents
 }
 

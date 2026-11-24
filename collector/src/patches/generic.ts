@@ -7,7 +7,7 @@
 // future upstream-corrected revision is left untouched.
 
 import {merge_overrange_verses, psalm_superscriptions_to_d} from './usx.js'
-import {usfm_drop_from_chapter, usfm_swap_chapters} from './usfm.js'
+import {usfm_drop_from_chapter, usfm_space_xref_split_wj, usfm_swap_chapters} from './usfm.js'
 import {
     pre_convert_specific,
     pre_reverse_specific,
@@ -133,6 +133,9 @@ export function pre_convert(translation:string, book:string, contents:string):st
     if (lxx_translations.includes(translation) && book === '1ki'){
         contents = usfm_swap_chapters(contents, 20, 21)
     }
+
+    // Restore word spaces lost where a cross-reference splits a words-of-Jesus span (eBible USFM)
+    contents = usfm_space_xref_split_wj(contents)
 
     return pre_convert_specific(translation, book, contents)
 }

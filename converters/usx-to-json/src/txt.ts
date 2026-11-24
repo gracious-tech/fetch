@@ -1,5 +1,5 @@
 
-import {parse_usx} from './common.js'
+import {parse_usx, text_without_notes} from './common.js'
 import {ignored_elements, ignored_para_styles, ignored_char_styles, ignored_note_styles,
     headings_major, headings_regular, headings_minor, non_para_para} from './elements.js'
 
@@ -219,7 +219,8 @@ function add_heading(state:ParserState, para:Element, level:1|2|3):void{
             contains_verse = true
         }
     }
-    add_content(state, {type: 'heading', contents: para.textContent!, level}, !contains_verse)
+    add_content(state, {type: 'heading', contents: text_without_notes(para), level},
+        !contains_verse)
 }
 
 

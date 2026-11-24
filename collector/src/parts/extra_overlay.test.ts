@@ -11,9 +11,11 @@ import type {TranslationSourceMeta} from './types'
 
 
 // Book name fields given for a book (any omitted are empty) and whether it has a section heading
+// (or, for a multi-chapter book, each chapter's heading or null)
 interface BookSpec {
     names?:Partial<BookNames>
     heading?:string
+    chapters?:(string|null)[]
 }
 
 
@@ -22,12 +24,15 @@ function translation(id:string, books:Record<string, BookSpec>,
         meta?:Partial<TranslationSourceMeta>){
     const files:Record<string, unknown> = {}
     for (const [book, spec] of Object.entries(books)){
-        const verse2:TxtContent[] = spec.heading
-            ? [{type: 'heading', contents: spec.heading, level: 2}, "b"] : ["b"]
+        const chapters = spec.chapters ?? [spec.heading ?? null]
         files[`dist/bibles/${id}/txt/${book}.json`] = {
             book,
             name: {normal: '', long: '', abbrev: '', ...spec.names},
-            contents: [[], [[], ["a"], verse2]],
+            contents: [[], ...chapters.map(heading => {
+                const verse2:TxtContent[] = heading
+                    ? [{type: 'heading', contents: heading, level: 2}, "b"] : ["b"]
+                return [[], ["a"], verse2]
+            })],
         }
         files[`dist/bibles/${id}/usx/${book}.usx`] = '<usx/>'
     }
@@ -103,6 +108,23 @@ describe('build_extra_overlay', () => {
         translation('fra_d', {gen: {names: {normal: "D"}}}, {year: 1995})
         build_extra_overlay()
         expect(read_extra('fra_a').book_names['gen']!.normal).toBe("C")
+    })
+
+    it("Prefers a donor with a heading per chapter over a higher-ranked coarser one",
+            ({expect}) => {
+        translation('ara_target', {psa: {chapters: [null, null]}}, {year: 2000})
+        // Recommended, but only one heading for two chapters (like psalter book divisions)
+        translation('ara_rec', {psa: {chapters: ["Book 1", null]}},
+            {year: 2010, tags: ['recommended']})
+        translation('ara_fine', {psa: {chapters: ["Psalm 1", "Psalm 2"]}}, {year: 1990})
+        // Book only a coarse donor has, which is still used as a fallback
+        translation('ara_only', {psa: {}, pro: {chapters: ["Proverbs", null]}}, {year: 1980})
+        translation('ara_target2', {pro: {chapters: [null, null]}}, {year: 2000})
+        build_extra_overlay()
+        // From ara_fine, not ara_rec ("Book 1")
+        expect(read_extra('ara_target').chapter_headings['psa']![1]).toBe("Psalm 1")
+        expect(read_extra('ara_target').sections['psa']).toHaveLength(2)
+        expect(read_extra('ara_target2').chapter_headings['pro']![1]).toBe("Proverbs")
     })
 
     it("Skips translations without converted books", ({expect}) => {

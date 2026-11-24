@@ -228,6 +228,22 @@ export function usfm_drop_marker_lines(usfm:string, markers:string[]):string{
 }
 
 
+// Letters of scripts written without spaces between words
+const unspaced_script = new RegExp('[' + ['Han', 'Hiragana', 'Katakana', 'Thai', 'Lao', 'Khmer',
+    'Myanmar', 'Tibetan'].map(script => `\\p{Script=${script}}`).join('') + ']', 'u')
+
+
+// USFM: restore the word space lost where a cross-reference splits a words-of-Jesus span
+// (`du\wj*\x …\x*\wj malin`: the space after `\wj` is only a delimiter, so "dumalin").
+// Only applies when the next word is in a spaced script. Idempotent (the added space breaks the
+// adjacency).
+export function usfm_space_xref_split_wj(usfm:string):string{
+    return usfm.replace(/(\S\\wj\*\\x [^]*?\\x\*)\\wj (?=(?:\\\+w )?(\p{L}))/gu,
+        (match, head:string, letter:string) =>
+            unspaced_script.test(letter) ? match : `${head} \\wj `)
+}
+
+
 // USFM: drop a chapter and everything after it (e.g. an appended alternate recension). No-op if
 // the chapter marker is absent.
 export function usfm_drop_from_chapter(usfm:string, chapter:number):string{

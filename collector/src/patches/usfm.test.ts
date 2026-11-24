@@ -11,6 +11,7 @@ import {
     usfm_insert_empty_verse,
     usfm_lower_chapter_past_orphan,
     usfm_reorder_verse,
+    usfm_space_xref_split_wj,
     usfm_strip_empty_marker,
     usfm_super_to_title,
     usfm_swap_chapters,
@@ -283,6 +284,27 @@ describe('usfm_drop_marker_lines', () => {
         expect(usfm_drop_marker_lines(once, ['r'])).toEqual(once)
     })
 
+})
+
+
+describe('usfm_space_xref_split_wj', () => {
+
+    it("Restores the space lost where an xref splits a words-of-Jesus span", ({expect}) => {
+        const usfm = '\\wj \\+w du\\+w*\\wj*\\x f \\xo 6.13 \\xt Mt 13:19.\\x*'
+            + '\\wj \\+w malin\\+w*.\\wj* \\wj dis,\\wj*\\x e \\xo 3.5 \\xt Tit 3:5.\\x*'
+            + '\\wj si\\wj*'
+        const out = usfm_space_xref_split_wj(usfm)
+        expect(out).toEqual('\\wj \\+w du\\+w*\\wj*\\x f \\xo 6.13 \\xt Mt 13:19.\\x*'
+            + ' \\wj \\+w malin\\+w*.\\wj* \\wj dis,\\wj*\\x e \\xo 3.5 \\xt Tit 3:5.\\x*'
+            + ' \\wj si\\wj*')
+        expect(usfm_space_xref_split_wj(out)).toEqual(out)
+    })
+
+    it("Adds no space before punctuation or in unspaced scripts", ({expect}) => {
+        const usfm = '\\wj 打碎，\\wj*\\x + \\xo 2:27 \\xt 诗篇2:9\\x*\\wj 正如\\wj*'
+            + ' \\wj AM.\\wj*\\x + \\xo 8:58 \\xt Exodus 3:14\\x*\\wj ”\\wj*'
+        expect(usfm_space_xref_split_wj(usfm)).toEqual(usfm)
+    })
 })
 
 

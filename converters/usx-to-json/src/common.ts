@@ -2,6 +2,21 @@
 import {last_verse} from '@gracious.tech/bible-references'
 
 
+// Text of an element excluding its <note> descendants (e.g. a footnote attached to a heading),
+// which would otherwise be run into the text like "Heading12:0 footnote…"
+export function text_without_notes(element:Element):string{
+    let text = ''
+    for (const node of Array.from(element.childNodes)){
+        if (node.nodeType === 3){
+            text += node.textContent ?? ''
+        } else if (node.nodeType === 1 && node.nodeName !== 'note'){
+            text += text_without_notes(node as Element)
+        }
+    }
+    return text
+}
+
+
 // Create parser for USX and return required elements for traversing doc
 export function parse_usx(xml:string, parser:typeof DOMParser){
 

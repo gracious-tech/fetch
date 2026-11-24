@@ -132,6 +132,43 @@ describe('pre_convert_specific', () => {
         expect(out).toContain('\\v 1 two')
     })
 
+    it("Replaces tha_bib's word-segmentation slashes, keeping poetic ' / ' dividers",
+            ({expect}) => {
+        const usx = '<para style="p"><verse number="2" style="v" sid="GEN 1:2" />ขณะนั้น/โลก ว่า/'
+            + '<char style="fqa">ของเจ้า / และ/ไควัน</char> กับดัก /ซึ่ง (หรือ/ถูก)/ไว้</para>'
+        const out = pre_convert_specific('tha_bib', 'gen', usx)
+        expect(out).toEqual('<para style="p"><verse number="2" style="v" sid="GEN 1:2" />'
+            + 'ขณะนั้น\u200Bโลก ว่า\u200B<char style="fqa">ของเจ้า / และ\u200Bไควัน</char>'
+            + ' กับดัก ซึ่ง (หรือ\u200Bถูก)\u200Bไว้</para>')
+        expect(pre_convert_specific('tha_bib', 'gen', out)).toEqual(out)
+    })
+
+    it("Leaves tha_bib slashes alone once no Thai word is slash-separated", ({expect}) => {
+        const usx = '<para style="p">ข้อ 1/2 และ ข้อ 3</para>'
+        expect(pre_convert_specific('tha_bib', 'gen', usx)).toEqual(usx)
+    })
+
+    it("Drops spa_pddpt's [[ ]] brackets around omitted verses", ({expect}) => {
+        const usx = '<para style="p">tal reino.</char> [[<verse eid="MAT 21:43"/>'
+            + '<verse number="44" style="v" sid="MAT 21:44"/>]]<verse eid="MAT 21:44"/></para>'
+            + '<para style="p">[[ <verse number="1-11" style="v" sid="JHN 8:1-11"/>]]<note/>'
+        const out = pre_convert_specific('spa_pddpt', 'mat', usx)
+        expect(out).toEqual('<para style="p">tal reino.</char><verse eid="MAT 21:43"/>'
+            + '<verse number="44" style="v" sid="MAT 21:44"/><verse eid="MAT 21:44"/></para>'
+            + '<para style="p"><verse number="1-11" style="v" sid="JHN 8:1-11"/><note/>')
+        expect(pre_convert_specific('spa_pddpt', 'mat', out)).toEqual(out)
+    })
+
+    it("Restores swh_swa MAT 6:13's leaked doxology footnote", ({expect}) => {
+        const usfm = '\\v 13 Usitutie, lakini utuokoe na yule Mwovu. is Baadhi ya makala za zamani'
+            + ' zina; Kwa kuwa ufalme ni wako. Amina.  \n\\v 14 Next\n'
+        const out = pre_convert_specific('swh_swa', 'mat', usfm)
+        expect(out).toEqual('\\v 13 Usitutie, lakini utuokoe na yule Mwovu.\\f + \\fr 6:13 \\ft '
+            + 'Baadhi ya makala za zamani zina: \\fq Kwa kuwa ufalme ni wako. Amina.\\f*\n'
+            + '\\v 14 Next\n')
+        expect(pre_convert_specific('swh_swa', 'mat', out)).toEqual(out)
+    })
+
     it("Leaves an unrelated translation untouched", ({expect}) => {
         const usfm = '\\c 1\n\\p\n\\v 1 hello\n'
         expect(pre_convert_specific('xyz_abc', 'gen', usfm)).toEqual(usfm)

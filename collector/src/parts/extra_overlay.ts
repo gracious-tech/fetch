@@ -12,6 +12,13 @@ import type {TranslationSourceMeta} from './types.js'
 import type {DistTranslationExtra} from './shared_types.js'
 
 
+// Whether a book's sections are at least as numerous as its chapters (chapter_headings has an
+// unused index 0)
+function has_per_chapter_headings(extra:DistTranslationExtra, book:string):boolean{
+    return extra.sections[book]!.length >= extra.chapter_headings[book]!.length - 1
+}
+
+
 export function build_extra_overlay(){
     // Fill each translation's missing extra.json data from same-language sibling translations, and
     // force English translations' book normal/abbrev names to the canonical reference set
@@ -94,19 +101,20 @@ export function build_extra_overlay(){
                 }
             }
 
-            // Borrow headings (sections + chapter_headings together) if book has no real sections
+            // Borrow headings (sections + chapter_headings together) if book has no real sections,
+            // preferring a donor with at least a heading per chapter (e.g. per psalm rather than
+            // only the five psalter book divisions)
             // NOTE Both come from the same donor so the client's null-heading merge stays valid
             if (!native.sections[book]!.length){
-                for (const donor of donors){
-                    const donor_sections = natives[donor]!.sections[book]
-                    if (donor_sections?.length){
-                        final.sections[book] = structuredClone(donor_sections)
-                        final.chapter_headings[book] =
-                            structuredClone(natives[donor]!.chapter_headings[book]!)
-                        filled_heading_books += 1
-                        affected_translations.add(id)
-                        break
-                    }
+                const with_sections = donors.filter(d => natives[d]!.sections[book]?.length)
+                const donor = with_sections.find(d => has_per_chapter_headings(natives[d]!, book))
+                    ?? with_sections[0]
+                if (donor){
+                    final.sections[book] = structuredClone(natives[donor]!.sections[book]!)
+                    final.chapter_headings[book] =
+                        structuredClone(natives[donor]!.chapter_headings[book]!)
+                    filled_heading_books += 1
+                    affected_translations.add(id)
                 }
             }
         }

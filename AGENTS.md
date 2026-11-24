@@ -291,7 +291,24 @@ tracked separately:
   the S3 bucket serves as its effective backup.
 
 Use `git -C collection_official/sources ...` / `git -C collection_official/dist ...` to inspect
-their history and diffs.
+their history and diffs. The platform repo ignores `collection_official/` entirely, so after
+changing a translation, commit it in **both** repos (only its own paths, e.g.
+`git -C collection_official/dist commit -- bibles/<id>`).
+
+How it works:
+
+- `.bin/collector_official <command>` rebuilds the collector, then runs it with
+  `collection_official/` as the CWD (`config.yaml` holds the AWS bucket/CloudFront settings).
+- `download` extracts `sources/bibles/<id>/source.zip`; `process` converts sources into
+  `dist/bibles/<id>/` (5 formats + `extra.json`) and records changed dirs in `unpublished.txt`.
+- `node ../collector/dist/index.js publish` (from `collection_official/`, after `aws sso login`)
+  regenerates the manifest, uploads every entry in `unpublished.txt`, then deletes server dirs
+  not in the manifest. There is no per-translation publish.
+- Uploads **mirror** each dir: server files missing locally are deleted. A local dir that is
+  empty or mid-rebuild therefore wipes the live copy. Several sessions may share this folder
+  (a full `process` first clears every bible's dist formats), so check for running collector
+  processes and re-check the local dir right before any upload, and never publish while
+  another run is in progress.
 
 ### Publishing
 

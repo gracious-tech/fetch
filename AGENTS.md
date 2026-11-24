@@ -396,6 +396,12 @@ Deployment config is stored in `<workspace>/.deployments/<domain>.yaml`.
 2. The client gets it via symlink automatically
 3. Rebuild both collector and client
 
+### Add a language to the section headings
+
+Follow `collector/src/data/section_headings.md` exactly: choose a modern Protestant reference
+translation by sampling, configure `.bin/gen_section_headings.ts`, translate, then check, fix and
+harmonise before publishing only `sections/`.
+
 
 ## Testing & Quality
 

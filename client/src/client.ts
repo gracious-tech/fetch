@@ -5,7 +5,7 @@ import {Crossrefs} from './other/crossrefs.js'
 import {GlossesBook} from './book/glosses.js'
 import {NotesBook} from './book/notes.js'
 import {TranslationExtra} from './collection/bibles_extra.js'
-import {SectionData} from './other/sections.js'
+import {SectionData, SectionHeadings} from './other/sections.js'
 import {SearchWords} from './other/search.js'
 import {BibleBook, BibleBookHtml, BibleBookTxt, BibleBookUsfm, BibleBookUsx} from './book/bible.js'
 import {RequestHandler} from './assets/request.js'
@@ -13,7 +13,8 @@ import {sanitize_descriptions, sanitize_manifest} from './assets/sanitize.js'
 
 import type {UsageOptions, UsageConfig} from './assets/types'
 import type {CrossrefData, CrossrefsData, CrossrefStrength, DistDescription, DistManifest,
-    DistTranslationExtra, DistSectionData, OneOrMore} from './assets/shared_types'
+    DistTranslationExtra, DistSectionData, DistSectionHeadings, DistSectionHeadingsIndex,
+    OneOrMore} from './assets/shared_types'
 
 
 // The options available for configuring a FetchClient
@@ -195,6 +196,22 @@ export class FetchClient {
         const url = this._data_endpoint + 'sections/sections.json'
         return this.requester.request(url).then(data => {
             return new SectionData(JSON.parse(data) as DistSectionData)
+        })
+    }
+
+    // Fetch which languages the translation-independent sections are headed in (id -> language)
+    async fetch_section_headings_index():Promise<DistSectionHeadingsIndex>{
+        const url = this._data_endpoint + 'sections/headings/index.json'
+        return this.requester.request(url).then(data => {
+            return JSON.parse(data) as DistSectionHeadingsIndex
+        })
+    }
+
+    // Fetch the translation-independent sections headed in a language (an id from the index)
+    async fetch_section_headings(id:string):Promise<SectionHeadings>{
+        const url = this._data_endpoint + `sections/headings/${id}.json`
+        return this.requester.request(url).then(data => {
+            return new SectionHeadings(JSON.parse(data) as DistSectionHeadings)
         })
     }
 

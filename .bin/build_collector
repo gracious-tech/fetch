@@ -13,3 +13,4 @@ npx esbuild $(find src -name '*.ts' ! -name '*.test.ts') --sourcemap --target=no
 mkdir -p dist/data
 cp src/data/population.json dist/data/population.json
 cp src/data/sections.json dist/data/sections.json
+rm -rf dist/data/section_headings && cp -r src/data/section_headings dist/data/section_headings

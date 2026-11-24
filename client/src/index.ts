@@ -48,8 +48,8 @@ export type {
 
 export type {FetchCollection} from './collection/collection.js'
 export type {BibleCollection} from './collection/bibles.js'
-export type {SectionData, LocatedSectionStat, GetSectionsOptions, SectionSortBy}
-    from './other/sections.js'
+export type {SectionData, SectionHeadings, LocatedSectionStat, LocatedSectionHeading,
+    GetSectionsOptions, SectionSortBy} from './other/sections.js'
 export type {
     GetLanguagesOptions,
     GetLanguagesItem,
@@ -76,5 +76,9 @@ export type {
     SearchData,
     SectionStat,
     DistSectionData,
+    SectionHeading,
+    SectionHeadingsLanguage,
+    DistSectionHeadings,
+    DistSectionHeadingsIndex,
     DistDescription,
 } from './assets/shared_types.js'

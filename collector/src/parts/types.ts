@@ -1,7 +1,8 @@
 
 // Types specific to collector
 
-import type {MetaTranslationName, MetaCopyright, MetaTag} from './shared_types'
+import type {MetaTranslationName, MetaCopyright, MetaTag, SectionHeading,
+    SectionHeadingsLanguage} from './shared_types'
 
 
 export interface CollectionConfig {
@@ -56,4 +57,18 @@ export interface GlossesSourceMeta extends CommonSourceMeta<GlossesServiceId, nu
 }
 
 export interface NotesSourceMeta extends CommonSourceMeta<never, null> {
+}
+
+
+// A heading as kept in the committed source, with the English it was translated from
+export interface SourceSectionHeading extends SectionHeading {
+    english:string  // eng_bsb's heading at generation time (to detect stale translations)
+}
+
+// collector/src/data/section_headings/<id>.json (committed source of the published headings)
+export interface SourceSectionHeadings extends SectionHeadingsLanguage {
+    reference:string|null  // Translation whose names/terms were followed (null if none suitable)
+    model:string|null  // Model that translated the headings (null for eng_bsb's own)
+    generated:string  // ISO date of the latest (re)generation
+    sections:Record<string, SourceSectionHeading[]>
 }

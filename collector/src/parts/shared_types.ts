@@ -179,6 +179,33 @@ export interface DistSectionData {
 }
 
 
+// One section of the shared (eng_bsb) breakdown, headed in a particular language
+export interface SectionHeading {
+    start_chapter:number
+    start_verse:number
+    end_chapter:number
+    end_verse:number
+    heading:string  // Never empty (chapter openings get the chapter's heading)
+}
+
+
+// Which language (and script, if it has several) a section headings file is in
+export interface SectionHeadingsLanguage {
+    language:string  // fetch.bible language code
+    script?:string  // ISO 15924 code, only where the language is published in several scripts
+}
+
+
+// sections/headings/<id>.json: the shared sections headed in one language
+export interface DistSectionHeadings extends SectionHeadingsLanguage {
+    sections:Record<string, SectionHeading[]>  // Book code -> every section in canonical order
+}
+
+
+// sections/headings/index.json: headings file id -> its language
+export type DistSectionHeadingsIndex = Record<string, SectionHeadingsLanguage>
+
+
 // FORMATS
 
 export interface BookNames {

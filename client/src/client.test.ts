@@ -144,7 +144,7 @@ describe('FetchClient direct fetches', () => {
         expect(urls).toHaveLength(4)
     })
 
-    it("Fetches extras, glosses, notes, crossrefs, sections and search data", async ({expect}) => {
+    it("Fetches extras, glosses, notes, crossrefs, sections and search", async ({expect}) => {
         serve({
             'https://data/bibles/eng_a/extra.json': JSON.stringify({book_names: {}, wj_markup: true,
                 chapter_headings: {}, sections: {}}),
@@ -157,6 +157,9 @@ describe('FetchClient direct fetches', () => {
             'https://data/crossref/small/jhn.json': JSON.stringify({}),
             'https://data/sections/sections.json': JSON.stringify({model: 'm', generated: 'g',
                 sections: {}}),
+            'https://data/sections/headings/index.json': JSON.stringify({vie: {language: 'vie'}}),
+            'https://data/sections/headings/vie.json': JSON.stringify({language: 'vie',
+                sections: {}}),
             'https://data/search/nt/strongs.json': JSON.stringify({id: 'nt', source: 's', url: 'u',
                 books: {}}),
         })
@@ -167,6 +170,8 @@ describe('FetchClient direct fetches', () => {
         expect((await client.fetch_crossref('jhn')).get_refs(1, 1)).toHaveLength(1)
         expect((await client.fetch_crossref('jhn', 'small')).get_refs(1, 1)).toEqual([])
         expect((await client.fetch_sections()).model).toBe('m')
+        expect(await client.fetch_section_headings_index()).toEqual({vie: {language: 'vie'}})
+        expect((await client.fetch_section_headings('vie')).language).toBe('vie')
         expect((await client.fetch_search('nt', 'strongs')).id).toBe('nt')
     })
 

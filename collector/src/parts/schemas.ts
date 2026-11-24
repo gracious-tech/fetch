@@ -12,11 +12,11 @@ import {z} from 'zod'
 import {validate, write_json} from './utils.js'
 
 import type {BibleJsonTxt, BookNames, BookSection, DistDescription, DistManifest,
-    DistManifestItem, DistSectionData, DistTranslationExtra, MetaCopyright, MetaLanguage,
-    MetaRestrictions, MetaStandardLicense, MetaTag, MetaTranslationName, SectionStat}
-    from './shared_types'
-import type {CollectionConfig, GlossesSourceMeta, NotesSourceMeta, TranslationSourceMeta}
-    from './types'
+    DistManifestItem, DistSectionData, DistSectionHeadings, DistTranslationExtra, MetaCopyright,
+    MetaLanguage, MetaRestrictions, MetaStandardLicense, MetaTag, MetaTranslationName,
+    SectionStat} from './shared_types'
+import type {CollectionConfig, GlossesSourceMeta, NotesSourceMeta, SourceSectionHeadings,
+    TranslationSourceMeta} from './types'
 
 
 // Compile-time check that a schema's inferred type is exactly the given interface
@@ -268,6 +268,29 @@ export const dist_section_data = z.strictObject({
     sections: z.record(book_code, z.array(section_stat)),
 })
 assert_type<Equals<z.infer<typeof dist_section_data>, DistSectionData>>()
+
+
+const section_heading_fields = {...verse_range, heading: non_empty}
+const section_headings_language = {language: lang_code, script: z.exactOptional(script_code)}
+
+// collector/src/data/section_headings/<id>.json
+export const source_section_headings = z.strictObject({
+    ...section_headings_language,
+    reference: non_empty.nullable(),
+    model: non_empty.nullable(),
+    generated: iso_date,
+    sections: z.record(book_code,
+        z.array(z.strictObject({...section_heading_fields, english: non_empty}))),
+})
+assert_type<Equals<z.infer<typeof source_section_headings>, SourceSectionHeadings>>()
+
+
+// sections/headings/<id>.json
+export const dist_section_headings = z.strictObject({
+    ...section_headings_language,
+    sections: z.record(book_code, z.array(z.strictObject(section_heading_fields))),
+})
+assert_type<Equals<z.infer<typeof dist_section_headings>, DistSectionHeadings>>()
 
 
 export const dist_manifest_item = z.strictObject({

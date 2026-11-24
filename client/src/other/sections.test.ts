@@ -2,7 +2,7 @@
 import {describe, it} from 'vitest'
 import {PassageReference} from '@gracious.tech/bible-references'
 
-import {SectionData} from './sections.js'
+import {SectionData, SectionHeadings} from './sections.js'
 
 
 // Section stats for two books
@@ -72,5 +72,31 @@ describe('SectionData', () => {
         expect(ids(data.get_for_ref(new PassageReference('gen', 2)))).toEqual(['gen1'])
         expect(ids(data.get_for_ref('Romans 1'))).toEqual([])
         expect(() => data.get_for_ref('not a reference')).toThrow('Could not parse')
+    })
+})
+
+
+describe('SectionHeadings', () => {
+
+    const headings = new SectionHeadings({language: 'cmn', script: 'Hans', sections: {
+        jhn: [{start_chapter: 1, start_verse: 1, end_chapter: 1, end_verse: 18, heading: '道'}],
+        gen: [{start_chapter: 1, start_verse: 1, end_chapter: 1, end_verse: 2, heading: '创造'}],
+    }})
+
+    it("Exposes the language and script", ({expect}) => {
+        expect([headings.language, headings.script]).toEqual(['cmn', 'Hans'])
+        expect(new SectionHeadings({language: 'vie', sections: {}}).script).toBeUndefined()
+    })
+
+    it("Gets headed sections for the whole Bible or a book", ({expect}) => {
+        expect(headings.get_sections().map(s => s.heading)).toEqual(['创造', '道'])
+        expect(headings.get_sections('jhn')).toEqual([{book: 'jhn', start_chapter: 1,
+            start_verse: 1, end_chapter: 1, end_verse: 18, heading: '道'}])
+        expect(() => headings.get_sections('xyz')).toThrow('is not valid')
+    })
+
+    it("Shares verse and reference lookups", ({expect}) => {
+        expect(headings.get_for_verse('gen', 1, 2)?.heading).toBe('创造')
+        expect(headings.get_for_ref('John 1:14').map(s => s.heading)).toEqual(['道'])
     })
 })

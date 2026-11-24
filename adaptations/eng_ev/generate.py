@@ -121,6 +121,8 @@ HEADING_LINE_REGEX = re.compile(r'\\(s\d?|ms\d?|mr|sr|r|d|sp) ')
 NAME_REGEX = re.compile(r"(?<![\w'’\\])[A-Z][\w'’\-]*")
 XREF_REGEX = re.compile(r'(\\x .*?\\x\*)')
 ND_REGEX = re.compile(r'\\\+?nd\*|\\\+?nd ')
+# TEMP OET's line-initial parallelism marker `^` (adapter only strips `\add ^`); drop once it does
+CARET_REGEX = re.compile(r'^((?:\\[a-z]+\d? )*(?:\\v \d+ )?)\^', re.MULTILINE)
 
 
 def http_get(url:str) -> bytes:
@@ -653,6 +655,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--oet-ref', help='OET repo commit (default: current main)')
     args = parser.parse_args()
+    # Without BSB every book would silently skip name changes
+    if not (BSB_DIR / 'mat.json').exists():
+        sys.exit(f'BSB txt missing: {BSB_DIR} (process eng_bsb first)')
     oet_ref = args.oet_ref or json.loads(http_get(f'{OET_REPO_API}/commits/main'))['sha']
     print(f'Using OET commit {oet_ref}')
     famous = famous_names()
@@ -687,6 +692,7 @@ def main() -> None:
                     usfm = remove_stale_footnotes(usfm, stats)
                     usfm = remove_omitted_verses(usfm, stats)
                 usfm = ND_REGEX.sub('', usfm)
+                usfm = CARET_REGEX.sub(r'\1', usfm)
                 zip_file.writestr(f'{book}.usfm', usfm)
 
     update_meta_date()

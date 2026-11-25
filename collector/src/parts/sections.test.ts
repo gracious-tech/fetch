@@ -110,6 +110,7 @@ describe('build_native_extra', () => {
         expect(build_native_extra('missing')).toEqual({
             extra: {book_names: {}, chapter_headings: {}, sections: {}, wj_markup: false},
             partial_books: [],
+            recasing: null,
         })
     })
 
@@ -128,6 +129,19 @@ describe('build_native_extra', () => {
         expect(Object.keys(extra.book_names).sort()).toEqual(['exo', 'gen', 'lev'])
         expect(extra.wj_markup).toBe(true)
         expect(partial_books).toEqual(['gen'])
+    })
+
+    it("Recases all-caps names from the text", ({expect}) => {
+        write_files({
+            'eng_x/txt/rut.json': {...book([[["Ruth said to her mother"]]]),
+                name: {normal: "RUTH", long: "THE BOOK OF RUTH AND HER MOTHER", abbrev: "Ru"}},
+            'eng_x/usx/rut.usx': '<usx/>',
+        })
+        const {extra, recasing} = build_native_extra('eng_x')
+        expect(extra.book_names['rut']).toEqual(
+            {normal: "Ruth", long: "The Book of Ruth and Her Mother", abbrev: "Ru"})
+        expect(recasing?.fields).toEqual(['rut.normal', 'rut.long'])
+        expect(recasing?.raw_names['rut']?.normal).toBe("RUTH")
     })
 })
 

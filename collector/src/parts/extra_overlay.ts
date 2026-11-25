@@ -5,10 +5,12 @@ import {existsSync} from 'node:fs'
 import {book_names_english, book_abbrev_english} from '@gracious.tech/bible-references'
 
 import {build_native_extra} from './sections.js'
+import {WordCases, recase_book_names} from './name_case.js'
 import {read_json, write_json, list_dirs} from './utils.js'
 import {translation_source_meta} from './schemas.js'
 
 import type {TranslationSourceMeta} from './types.js'
+import type {NameRecasing} from './name_case.js'
 import type {DistTranslationExtra} from './shared_types.js'
 
 
@@ -33,12 +35,40 @@ export function build_extra_overlay(){
 
     // Build native extra and load source meta for every translation up front
     const natives:Record<string, DistTranslationExtra> = {}
+    const recasings:Record<string, NameRecasing> = {}
     const metas:Record<string, TranslationSourceMeta> = {}
     for (const id of ids){
-        natives[id] = build_native_extra(join(bibles_dist, id)).extra
+        const native = build_native_extra(join(bibles_dist, id))
+        natives[id] = native.extra
+        if (native.recasing){
+            recasings[id] = native.recasing
+        }
         const meta_path = join('sources', 'bibles', id, 'meta.json')
         if (existsSync(meta_path)){
             metas[id] = read_json(meta_path, translation_source_meta)
+        }
+    }
+
+    // Recase all-caps names again with help from same-language names that were never all-caps,
+    // for words the translation's own text lacks (e.g. Greek "Κορινθίους" isn't in the NT text)
+    const lang_key = (id:string) => `${id.slice(0, 3)}-${metas[id]?.script ?? ''}`
+    const name_vocabs:Record<string, WordCases> = {}
+    for (const id of ids){
+        for (const [book, names] of Object.entries(natives[id]!.book_names)){
+            for (const field of ['normal', 'long'] as const){
+                if (names[field] && !recasings[id]?.fields.includes(`${book}.${field}`)){
+                    name_vocabs[lang_key(id)] ??= new WordCases()
+                    name_vocabs[lang_key(id)]!.add_text(names[field])
+                }
+            }
+        }
+    }
+    for (const [id, recasing] of Object.entries(recasings)){
+        const vocab = name_vocabs[lang_key(id)]
+        if (vocab){
+            const book_names = structuredClone(recasing.raw_names)
+            recase_book_names(book_names, recasing.lang, [recasing.word_cases, vocab])
+            natives[id]!.book_names = book_names
         }
     }
 
@@ -149,4 +179,8 @@ export function build_extra_overlay(){
         + `book heading set(s) across ${affected_translations.size} translation(s) from siblings`)
     console.info(`Applied ${canonical_name_fields} canonical English name field(s) across `
         + `${canonical_translations.size} translation(s)`)
+    const recased_lists = Object.values(recasings).map(recasing => recasing.fields)
+        .filter(fields => fields.length)
+    console.info(`Recased ${recased_lists.flat().length} all-caps book name field(s) across `
+        + `${recased_lists.length} translation(s)`)
 }

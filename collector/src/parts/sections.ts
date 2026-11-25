@@ -1,13 +1,15 @@
 
-import {join} from 'node:path'
+import {basename, join} from 'node:path'
 import {existsSync, readFileSync} from 'node:fs'
 
 import {PassageReference} from '@gracious.tech/bible-references'
 
 import {read_json, list_files} from './utils.js'
 import {bible_json_txt} from './schemas.js'
+import {recase_native_names} from './name_case.js'
 
-import type {BibleJsonTxt, BookSection, DistTranslationExtra} from './shared_types'
+import type {NameRecasing} from './name_case.js'
+import type {BibleJsonTxt, BookSection, DistTranslationExtra, TxtContent} from './shared_types'
 
 
 export function extract_sections(json_txt:BibleJsonTxt){
@@ -127,7 +129,7 @@ export function build_native_book_extra(json_txt:BibleJsonTxt){
 
 
 export function build_native_extra(dist_dir:string):
-        {extra:DistTranslationExtra, partial_books:string[]}{
+        {extra:DistTranslationExtra, partial_books:string[], recasing:NameRecasing|null}{
     // Build a translation's native (own-source only) extra data from its dist txt/usx output
     // NOTE Shared by the per-translation processing pass and the cross-translation overlay pass
     const extra:DistTranslationExtra = {book_names: {}, chapter_headings: {}, sections: {},
@@ -135,8 +137,9 @@ export function build_native_extra(dist_dir:string):
     const partial_books:string[] = []
     const txt_dir = join(dist_dir, 'txt')
     if (!existsSync(txt_dir)){
-        return {extra, partial_books}
+        return {extra, partial_books, recasing: null}
     }
+    const all_contents:TxtContent[][][][] = []
 
     // Assemble each book's native extra from its txt JSON
     for (const filename of list_files(txt_dir)){
@@ -148,6 +151,7 @@ export function build_native_extra(dist_dir:string):
         extra.book_names[book] = book_extra.name
         extra.sections[book] = book_extra.sections
         extra.chapter_headings[book] = book_extra.chapter_headings
+        all_contents.push(json_txt.contents)
 
         // Flag the book as partial if it is missing whole chapters of content
         if (_book_is_partial(json_txt)){
@@ -161,7 +165,11 @@ export function build_native_extra(dist_dir:string):
             extra.wj_markup = true
         }
     }
-    return {extra, partial_books}
+
+    // Recase any all-caps names (so they don't depend on sources' formatting choices)
+    const recasing = recase_native_names(extra.book_names, all_contents,
+        basename(dist_dir).slice(0, 3))
+    return {extra, partial_books, recasing}
 }
 
 

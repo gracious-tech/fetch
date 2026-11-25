@@ -150,8 +150,20 @@ describe('build_extra_overlay', () => {
             gen: {normal: "Genesis", long: "The First Book", abbrev: "Gen"},
             exo: {normal: "Exodus", long: '', abbrev: "Exo"},
         })
+        // eng_a's all-caps "GEN" was already recased to the canonical "Gen"
         expect(console.info).toHaveBeenCalledWith(
-            "Applied 7 canonical English name field(s) across 2 translation(s)")
+            "Applied 6 canonical English name field(s) across 2 translation(s)")
+        expect(console.info).toHaveBeenCalledWith(
+            "Recased 1 all-caps book name field(s) across 1 translation(s)")
+    })
+
+    it("Recases all-caps names using same-language names missing from the text", ({expect}) => {
+        translation('grc_a', {'1co': {names: {normal: "ΠΡΟΣ ΚΟΡΙΝΘΙΟΥΣ Α΄"}}})
+        translation('grc_b', {'1co': {names: {normal: "Πρὸς Κορινθίους Α΄"}}})
+        translation('xyz_a', {'1co': {names: {normal: "ΚΟΡΙΝΘΙΟΥΣ"}}})
+        build_extra_overlay()
+        expect(read_extra('grc_a').book_names['1co']!.normal).toBe("Πρὸς Κορινθίους Α΄")
+        expect(read_extra('xyz_a').book_names['1co']!.normal).toBe("Κορινθιους")
     })
 })
 

@@ -34,6 +34,7 @@ import {
     usfm_strip_empty_marker,
     usfm_super_to_title,
 } from './usfm.js'
+import {eng_bsb_typography} from './eng_bsb.js'
 
 
 // eng_bstj / eng_bstjb PSA: a Brenton-Septuagint psalter that uses LXX *chapter* numbers but
@@ -95,6 +96,11 @@ function brenton_psalter(usfm:string):string{
 
 // Single-translation quirk fixes that must run BEFORE conversion/reversal (on the raw source)
 export function pre_convert_specific(translation:string, book:string, contents:string):string{
+
+    // eng_bsb's typographic slips (self-contained; remove once upstream fixes them)
+    if (translation === 'eng_bsb'){
+        contents = eng_bsb_typography(contents)
+    }
 
     // swe_stb (USX2) puts some chapter markers at the paragraph break rather than the chapter break,
     // after the next chapter's opening verse(s) (1CO 11:1, COL 4:1, JHN 8:1-2, ACT 8:1a) — move each

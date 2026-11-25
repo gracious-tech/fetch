@@ -16,6 +16,10 @@ function v(sid:string, num:string, text=''):string{
 
 describe('pre_convert_specific', () => {
 
+    it("Applies eng_bsb's typography fixes", ({expect}) => {
+        expect(pre_convert_specific('eng_bsb', 'mat', 'perfect.[’’]')).toEqual('perfect.')
+    })
+
     it("Injects a missing chapter-1 start marker for hil_bib", ({expect}) => {
         const usx = '<para style="p"><verse number="1" style="v" sid="MAT 1:1" />text'
             + '<verse eid="MAT 1:1" /></para><chapter eid="MAT 1" />'

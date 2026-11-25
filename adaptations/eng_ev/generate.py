@@ -33,7 +33,7 @@ import zipfile
 from pathlib import Path
 
 
-ADAPTER_COMMIT = 'c4678a3fd7c918f63a18a27f67781be6ad8b798a'
+ADAPTER_COMMIT = '103094f018899117fe88817a988737d86d348419'
 ADAPTER_URL = ('https://raw.githubusercontent.com/Freely-Given-org/OpenEnglishTranslation_adapter/'
     f'{ADAPTER_COMMIT}/OET_adapter.py')
 OET_REPO_API = 'https://api.github.com/repos/Freely-Given-org/OpenEnglishTranslation--OET'
@@ -62,14 +62,7 @@ STALE_FOOTNOTES = [
 # Wrong OET explanations of obscure names, replaced with the given text so OET's spelling stays
 #     (wrong explanations of well-known names are corrected from the BSB automatically)
 #     keyed by (book, chapter, verse, RV name)
-EXPLANATION_FIXES:dict[tuple[str, int, int, str], str] = {
-    # 'Jew' is the meaning of the name Jehudi; the ' (' also pairs OET's ')' after 'son of Kushi'
-    ('jer', 36, 14, 'Yehudi'): ' (',
-    ('jer', 36, 21, 'Yehudi'): '',
-    # Heliopolis is in Egypt, but this Beth-shemesh is in Judah (Heliopolis is right in Jer 43:13)
-    ('2ki', 14, 11, 'Beyt-Shemesh'): '',
-    ('2ch', 25, 21, 'Beyt-Shemesh'): '',
-}
+EXPLANATION_FIXES:dict[tuple[str, int, int, str], str] = {}
 
 # RV names also listed as their own traditional name, never to be changed
 KEEP_NAMES = {'Yahweh', 'Yah'}
@@ -121,8 +114,6 @@ HEADING_LINE_REGEX = re.compile(r'\\(s\d?|ms\d?|mr|sr|r|d|sp) ')
 NAME_REGEX = re.compile(r"(?<![\w'’\\])[A-Z][\w'’\-]*")
 XREF_REGEX = re.compile(r'(\\x .*?\\x\*)')
 ND_REGEX = re.compile(r'\\\+?nd\*|\\\+?nd ')
-# TEMP OET's line-initial parallelism marker `^` (adapter only strips `\add ^`); drop once it does
-CARET_REGEX = re.compile(r'^((?:\\[a-z]+\d? )*(?:\\v \d+ )?)\^', re.MULTILINE)
 
 
 def http_get(url:str) -> bytes:
@@ -370,13 +361,16 @@ def parse_names_table(tsv_text:str) -> list[dict[str, str]]:
         comment = (row.get('Comment') or '').strip()
         if not trad or not rv:
             continue
-        # Segments are only given as the Comment prefix, e.g. "OT/NT/DC (3) People"
-        # NOTE The prefix covers the RV name as a whole, so DC-only spellings must be narrowed
-        prefix = re.match(r'([A-Z]+(?:/[A-Z]+)*)\b', comment)
-        segments = prefix.group(1).split('/') if prefix else ['']
-        if 'DC form of' in comment:
-            segments = ['DC']
-        kind = re.match(r'\S+ \(\d+\) ([A-Za-z\-]+)', comment)
+        if row.get('Segment'):
+            segments = [row['Segment'].strip()]
+        else:
+            # Older tables only give segments as the Comment prefix, e.g. "OT/NT/DC (3) People"
+            # NOTE The prefix covers the RV name as a whole, so DC-only spellings must be narrowed
+            prefix = re.match(r'([A-Z]+(?:/[A-Z]+)*)\b', comment)
+            segments = prefix.group(1).split('/') if prefix else ['']
+            if 'DC form of' in comment:
+                segments = ['DC']
+        kind = re.search(r'\(\d+\) ([A-Za-z\-]+)', comment)
         rows.extend({'trad': trad, 'rv': rv, 'segment': s, 'kind': kind.group(1) if kind else ''}
             for s in segments)
     return rows
@@ -692,7 +686,6 @@ def main() -> None:
                     usfm = remove_stale_footnotes(usfm, stats)
                     usfm = remove_omitted_verses(usfm, stats)
                 usfm = ND_REGEX.sub('', usfm)
-                usfm = CARET_REGEX.sub(r'\1', usfm)
                 zip_file.writestr(f'{book}.usfm', usfm)
 
     update_meta_date()

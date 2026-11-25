@@ -27,6 +27,9 @@ naturally beside the Bibles people read. Choose it by sampling, not by tags alon
 Example (vie): vie_bib (OVCB 2015, Biblica) chosen. vie_vlt copies OVCB's headings, has only 8 OT
 books and uses "Thiên Chúa"; vie_kt is the 1925 text ("Đức Chúa Jêsus").
 
+Also check that the reference's names are the familiar ones by grepping its text for a few names
+(e.g. Samson, Nicodemus, Laodicea). If they aren't, set `names` (below).
+
 
 ## 2. Configure the language
 
@@ -36,6 +39,9 @@ fetch.bible language code, plus a script suffix only where a language has severa
 
 - `name`: English name used in prompts (include the script if relevant).
 - `reference`: the translation chosen above, or `null`.
+- `names`: a Bible to spell names and key terms like instead of the reference, when the
+  reference's spellings would be unfamiliar to most readers (cmn: CSB retransliterates almost every
+  name, so names follow the Chinese Union Version).
 - `notes`: extra prompt rules, e.g. the casing to use (vie: Title Case everywhere).
 - `allowed`: a regex every character must match (catches wrong-script output).
 - `title_case`: for Title Case languages, the words that stay lowercase (enables a casing check).

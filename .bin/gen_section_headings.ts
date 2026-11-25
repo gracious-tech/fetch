@@ -49,6 +49,7 @@ interface LanguageConfig {
     script?:string
     name:string  // English name of the language (and script) for prompts
     reference:string|null  // Modern Protestant translation to follow (null if none suitable)
+    names?:string  // Bible to spell names and key terms like, when the reference's aren't familiar
     notes?:string  // Extra language-specific guidance
     allowed?:RegExp  // Every character of a heading must match this
     title_case?:string[]  // Words that stay lowercase in Title Case (if the language uses it)
@@ -86,6 +87,10 @@ const LANGUAGES:Record<string, LanguageConfig> = {
             + "(including the speaker labels in Song of Songs).",
         title_case: ('và của cho trong tại với về từ đến trên dưới là bởi nơi theo như để khi '
             + 'hay hoặc ra vào lên xuống đối các những một mà thì sẽ được bị đã').split(' ')},
+    cmn_hans: {language: 'cmn', script: 'Hans', name: "Chinese (Simplified script)",
+        reference: 'cmn_csbs', names: "the Chinese Union Version (和合本, 神 edition)",
+        allowed: /[\p{Script=Han}0-9，、：；！？（）“”‘’《》·—…]/u,
+        notes: "- Use Simplified characters only, full-width Chinese punctuation and no spaces."},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)
@@ -274,11 +279,16 @@ async function pool<T>(items:T[], task:(item:T) => Promise<void>):Promise<void>{
 
 // Instructions for translating headings into a language
 function translate_system(config:LanguageConfig, reference:Reference|null):string{
-    const ref_rules = reference ? `
+    const names_rule = config.names ? `
+- Names, titles and key terms: spell them as ${config.names} does, NOT as the reference
+  translation (the Protestant ${reference?.translation}) does, as its spellings are unfamiliar
+  to most readers. Use the reference for context and heading style only, respelling any name
+  you take from it.` : `
 - Names, titles and key terms: spell them exactly as the reference translation does (the
-  Protestant ${reference.translation}). Each section comes with that translation's opening text
+  Protestant ${reference?.translation}). Each section comes with that translation's opening text
   and its own headings there, so copy spellings from those (e.g. how it names God, Jesus, people
-  and places). Follow its headings' capitalisation style too.
+  and places). Follow its headings' capitalisation style too.`
+    const ref_rules = reference ? `${names_rule}
 - You may reuse one of the reference's headings verbatim when it says the same thing as the
   English heading, but the reference's sections don't always line up with ours: the English
   heading always decides the meaning.` : `

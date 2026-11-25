@@ -47,6 +47,12 @@ fetch.bible language code, plus a script suffix only where a language has severa
 - `title_case`: for Title Case languages, the words that stay lowercase (enables a casing check).
 
 
+For a second script of the same language, convert rather than translate, so both read the same.
+cmn_hant is cmn_hans converted with opencc-js (`cn` → `tw`). Afterwards the forms CUV/CSB don't use
+were swapped (盃→杯, 昇→升, 忿→憤, 兇→凶…), plus OpenCC's mis-picks (亞乾→亞干, 籤印→簽印, 幹餅→乾餅,
+面酵→麵酵). Then `--check` it. Fix wording problems in the source script and reconvert.
+
+
 ## 3. Translate
 
 ```bash

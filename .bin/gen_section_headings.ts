@@ -91,6 +91,16 @@ const LANGUAGES:Record<string, LanguageConfig> = {
         reference: 'cmn_csbs', names: "the Chinese Union Version (和合本, 神 edition)",
         allowed: /[\p{Script=Han}0-9，、：；！？（）“”‘’《》·—…]/u,
         notes: "- Use Simplified characters only, full-width Chinese punctuation and no spaces."},
+    // Converted from cmn_hans with OpenCC (cn -> tw) so both scripts read the same
+    cmn_hant: {language: 'cmn', script: 'Hant', name: "Chinese (Traditional script)",
+        reference: 'cmn_csbt', names: "the Chinese Union Version (和合本, 神 edition)",
+        allowed: /[\p{Script=Han}0-9，、：；！？（）「」『』“”‘’《》·—…]/u,
+        notes: "- Use Traditional characters (Taiwan standard forms) only, full-width Chinese "
+            + "punctuation and no spaces."},
+    hin: {language: 'hin', name: "Hindi", reference: 'hin_irv',
+        allowed: /[\p{Script=Devanagari}\p{M}0-9 ,:;!?()'’“”\-–—…]/u,
+        notes: "- Use modern, natural Hindi rather than the reference's older wording, but keep "
+            + "its names and key terms."},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)
@@ -256,10 +266,12 @@ async function ask<T>(system:string, prompt:string, schema:z.ZodType<T>,
             }
             return schema.parse(result.structured_output)
         } catch (error){
-            if (attempt >= 3){
+            if (attempt >= 5){
                 throw error
             }
+            // CLI failures are often brief rate limits, so back off before retrying
             console.warn(`Retrying after: ${String(error).slice(0, 300)}`)
+            await new Promise(resolve => setTimeout(resolve, 30_000 * attempt))
         }
     }
 }

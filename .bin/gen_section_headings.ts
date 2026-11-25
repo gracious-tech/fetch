@@ -98,7 +98,7 @@ const LANGUAGES:Record<string, LanguageConfig> = {
         notes: "- Use Traditional characters (Taiwan standard forms) only, full-width Chinese "
             + "punctuation and no spaces."},
     hin: {language: 'hin', name: "Hindi", reference: 'hin_irv',
-        allowed: /[\p{Script=Devanagari}\p{M}0-9 ,:;!?()'’“”\-–—…]/u,
+        allowed: /[\p{Script=Devanagari}\p{M}‍0-9 ,:;!?()'‘’“”\-–—…]/u,
         notes: "- Use modern, natural Hindi rather than the reference's older wording, but keep "
             + "its names and key terms."},
 }

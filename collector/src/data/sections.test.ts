@@ -4,7 +4,6 @@ import {readFileSync} from 'node:fs'
 import {describe, it, vi} from 'vitest'
 
 import {sections_process} from './sections.js'
-import {read_unpublished} from '../parts/unpublished.js'
 import {use_temp_cwd, write_files} from '../parts/test_utils.js'
 
 
@@ -33,7 +32,6 @@ describe('sections_process', () => {
         expect(console.info).toHaveBeenCalledWith("Wrote section data for 2 books")
         expect(JSON.parse(readFileSync('dist/sections/headings/index.json', 'utf-8')))
             .toEqual({})
-        expect(read_unpublished()).toEqual(['sections'])
     })
 
     it("Publishes each language's headings without their English, plus an index", ({expect}) => {

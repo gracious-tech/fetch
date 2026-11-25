@@ -272,7 +272,6 @@ describe('distribute', () => {
             {quotation, relevant: {medium: [[['gen', 1, 1, 1, 2], ['mat', 1, 2]]]}})
         expect(read('medium_plus_no_relevant.json')).toEqual({quotation})
         expect(readdirSync(join('dist', 'crossref', 'categorised'))).toHaveLength(6)
-        expect(readFileSync('unpublished.txt', 'utf8')).toBe('crossref/categorised\n')
     })
 
     it("Refuses to publish a link that is too weak", ({expect}) => {

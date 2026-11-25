@@ -1,122 +1,158 @@
 
-import {join} from 'node:path'
-
 import {describe, it, vi} from 'vitest'
-import {DeleteObjectsCommand, ListObjectsV2Command} from '@aws-sdk/client-s3'
+import {DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, NoSuchKey}
+    from '@aws-sdk/client-s3'
 
-import {PublisherAWS} from './aws.js'
+import {RemoteAWS} from './aws.js'
 import {use_temp_cwd, write_files} from '../parts/test_utils.js'
 
-import type {S3, ListObjectsV2CommandOutput} from '@aws-sdk/client-s3'
+import type {S3, ListObjectsV2CommandInput, ListObjectsV2CommandOutput}
+    from '@aws-sdk/client-s3'
 import type {CloudFront} from '@aws-sdk/client-cloudfront'
 
 
-// Create a publisher whose S3/CloudFront clients are fakes (list responses served in order)
-function make_publisher(list_pages:Partial<ListObjectsV2CommandOutput>[] = []){
+// Max objects per fake listing page (small so pagination is exercised)
+const PAGE_SIZE = 2
+
+
+// List fake objects like S3 does (sorted, paginated, grouping by delimiter)
+function list_objects(objects:Record<string, string>, input:ListObjectsV2CommandInput):
+        Partial<ListObjectsV2CommandOutput>{
+    const prefix = input.Prefix ?? ''
+    const entries:({key:string}|{dir:string})[] = []
+    for (const key of Object.keys(objects).sort().filter(key => key.startsWith(prefix))){
+        const slash = input.Delimiter ? key.indexOf('/', prefix.length) : -1
+        if (slash === -1){
+            entries.push({key})
+        } else if (!entries.some(e => 'dir' in e && e.dir === key.slice(0, slash + 1))){
+            entries.push({dir: key.slice(0, slash + 1)})
+        }
+    }
+    const start = parseInt(input.ContinuationToken ?? '0')
+    const page = entries.slice(start, start + PAGE_SIZE)
+    return {
+        Contents: page.flatMap(e => 'key' in e ? [{Key: e.key, ETag: objects[e.key] ?? ''}] : []),
+        CommonPrefixes: page.flatMap(e => 'dir' in e ? [{Prefix: e.dir}] : []),
+        ...(start + PAGE_SIZE < entries.length
+            && {NextContinuationToken: String(start + PAGE_SIZE)}),
+    }
+}
+
+
+// A remote whose S3/CloudFront clients are fakes serving the given objects (key -> ETag)
+function make_remote(objects:Record<string, string> = {}){
     write_files({'config.yaml':
         'integrations:\n  aws:\n    bucket: bkt\n    region: reg\n    cloudfront: cfid\n'})
-    const publisher = new PublisherAWS()
-    const send = vi.fn((command:unknown) => Promise.resolve(
-        command instanceof ListObjectsV2Command ? list_pages.shift() ?? {} : {}))
+    const remote = new RemoteAWS()
+    const send = vi.fn((command:unknown) => {
+        if (command instanceof ListObjectsV2Command){
+            return Promise.resolve(list_objects(objects, command.input))
+        }
+        return Promise.resolve({})
+    })
     const putObject = vi.fn()
     const createInvalidation = vi.fn()
-    publisher._s3 = {send, putObject} as unknown as S3
-    publisher._cf = {createInvalidation} as unknown as CloudFront
-    return {publisher, send, putObject, createInvalidation}
+    remote._s3 = {send, putObject} as unknown as S3
+    remote._cf = {createInvalidation} as unknown as CloudFront
+    return {remote, send, putObject, createInvalidation}
 }
 
 
-// Inputs of the commands of the given class that were sent
-function sent<T>(send:ReturnType<typeof vi.fn>, cls:new (...args:never[]) => {input:T}):T[]{
-    return send.mock.calls.map(c => c[0] as unknown).filter(c => c instanceof cls)
-        .map(c => (c as {input:T}).input)
-}
-
-
-describe('PublisherAWS', () => {
+describe('RemoteAWS', () => {
 
     use_temp_cwd()
 
+    const md5 = 'a'.repeat(32)
+
     it("Loads config and generates an index for the bucket", ({expect}) => {
-        const {publisher} = make_publisher()
-        expect(publisher._bucket).toBe('bkt')
-        expect(publisher._region).toBe('reg')
-        expect(publisher._cf_id).toBe('cfid')
-        expect(publisher.generate_dynamic_index()).toContain('bkt')
+        const {remote} = make_remote()
+        expect(remote._bucket).toBe('bkt')
+        expect(remote._region).toBe('reg')
+        expect(remote._cf_id).toBe('cfid')
+        expect(remote.dynamic_index()).toContain('bkt')
     })
 
     it("Rejects an invalid config", ({expect}) => {
         write_files({'config.yaml': 'integrations:\n  aws:\n    bucket:\n'})
-        expect(() => new PublisherAWS()).toThrow('Invalid data from config.yaml')
+        expect(() => new RemoteAWS()).toThrow('Invalid data from config.yaml')
     })
 
-    it("Uploads with posix keys", async ({expect}) => {
-        const {publisher, putObject} = make_publisher()
-        await publisher.upload(join('bibles', 'x.json'), 'body', 'application/json')
+    it("Lists keys with MD5s, fanning out per subdir", async ({expect}) => {
+        const {remote, send} = make_remote({
+            'manifest.json': `"${md5}"`,
+            'bibles/a/1.json': `"${md5}"`,
+            'bibles/a/2.json': `"${md5}"`,
+            'bibles/a/3.json': '"abc-2"',  // Multipart upload, so MD5 unknown
+            'bibles/b/1.json': `"${md5}"`,
+            'bibles/manifest.json': `"${md5}"`,
+            'notes/x/1.json': `"${md5}"`,
+        })
+        expect(await remote.list('bibles/')).toEqual(new Map([
+            ['bibles/manifest.json', md5],
+            ['bibles/a/1.json', md5],
+            ['bibles/a/2.json', md5],
+            ['bibles/a/3.json', ''],
+            ['bibles/b/1.json', md5],
+        ]))
+        expect((await remote.list('')).size).toBe(7)
+        expect(await remote.list('manifest.json')).toEqual(new Map([['manifest.json', md5]]))
+        expect(await remote.list('bibles/a/3')).toEqual(new Map([['bibles/a/3.json', '']]))
+        const delimited = send.mock.calls.map(c => c[0])
+            .filter(c => c instanceof ListObjectsV2Command && c.input.Delimiter)
+        expect(delimited.length).toBeGreaterThan(0)
+    })
+
+    it("Lists subdir names", async ({expect}) => {
+        const {remote} = make_remote({'bibles/a/1': '', 'bibles/b/1': '', 'bibles/c/1': '',
+            'bibles/manifest.json': ''})
+        expect(await remote.list_dirs('bibles')).toEqual(['a', 'b', 'c'])
+        expect(await remote.list_dirs('notes')).toEqual([])
+    })
+
+    it("Gets contents, or null when missing", async ({expect}) => {
+        const {remote, send} = make_remote()
+        send.mockImplementationOnce(() => Promise.resolve(
+            {Body: {transformToString: () => Promise.resolve('{}')}}))
+        expect(await remote.get('manifest.json')).toBe('{}')
+        send.mockImplementationOnce(() => Promise.resolve({}))
+        expect(await remote.get('manifest.json')).toBe('')
+        send.mockImplementationOnce(() => Promise.reject(
+            new NoSuchKey({message: "missing", $metadata: {}})))
+        expect(await remote.get('manifest.json')).toBeNull()
+        send.mockImplementationOnce(() => Promise.reject(new Error("denied")))
+        await expect(remote.get('manifest.json')).rejects.toThrow("denied")
+        const gets = send.mock.calls.map(c => c[0])
+            .filter(c => c instanceof GetObjectCommand)
+        expect(gets[0]?.input).toEqual({Bucket: 'bkt', Key: 'manifest.json'})
+    })
+
+    it("Uploads with a content type", async ({expect}) => {
+        const {remote, putObject} = make_remote()
+        await remote.put('bibles/x.json', 'body', 'application/json')
         expect(putObject).toHaveBeenCalledWith({Bucket: 'bkt', Key: 'bibles/x.json',
             Body: 'body', ContentType: 'application/json'})
     })
 
-    it("Lists immediate subdirs across pages", async ({expect}) => {
-        const {publisher, send} = make_publisher([
-            {CommonPrefixes: [{Prefix: 'bibles/a/'}, {Prefix: 'bibles/'}, {}],
-                NextContinuationToken: 't'},
-            {CommonPrefixes: [{Prefix: 'bibles/b/'}]},
-            {},
-        ])
-        expect(await publisher.list_server_dirs('bibles')).toEqual(['a', 'b'])
-        expect(await publisher.list_server_dirs('bibles')).toEqual([])
-        expect(sent(send, ListObjectsV2Command)).toEqual([
-            {Bucket: 'bkt', Prefix: 'bibles/', Delimiter: '/'},
-            {Bucket: 'bkt', Prefix: 'bibles/', Delimiter: '/', ContinuationToken: 't'},
-            {Bucket: 'bkt', Prefix: 'bibles/', Delimiter: '/'},
-        ])
+    it("Deletes in batches of 1000, failing on any errors", async ({expect}) => {
+        const {remote, send} = make_remote()
+        await remote.delete(Array.from({length: 1001}, (_, i) => `k${i}`))
+        const deletes = send.mock.calls.map(c => c[0])
+            .filter(c => c instanceof DeleteObjectsCommand)
+            .map(c => c.input.Delete?.Objects?.length)
+        expect(deletes).toEqual([1000, 1])
+
+        send.mockImplementationOnce(() => Promise.resolve(
+            {Errors: [{Key: 'k0', Message: "denied"}, {}]}))
+        await expect(remote.delete(['k0'])).rejects.toThrow("Failed to delete 2 file(s), e.g. k0")
+        send.mockImplementationOnce(() => Promise.resolve({Errors: [{}]}))
+        await expect(remote.delete(['k0'])).rejects.toThrow("e.g. ?: ")
     })
 
-    it("Lists all files across pages", async ({expect}) => {
-        const {publisher, send} = make_publisher([
-            {Contents: [{Key: 'x/1'}, {}], NextContinuationToken: 't'},
-            {Contents: [{Key: 'x/2'}]},
-            {},
-        ])
-        expect(await publisher.list_server_files('x')).toEqual(['x/1', 'x/2'])
-        expect(await publisher.list_server_files('x')).toEqual([])
-        expect(sent(send, ListObjectsV2Command)[1]).toEqual(
-            {Bucket: 'bkt', Prefix: 'x/', ContinuationToken: 't'})
-    })
-
-    it("Deletes files in batches of 1000", async ({expect}) => {
-        const {publisher, send} = make_publisher()
-        const keys = [...Array(1001).keys()].map(i => `k${i}`)
-        await publisher.delete_files(keys)
-        const batches = sent(send, DeleteObjectsCommand)
-        expect(batches.map(b => b.Delete?.Objects?.length)).toEqual([1000, 1])
-        expect(batches[1]!.Delete?.Objects).toEqual([{Key: 'k1000'}])
-    })
-
-    it("Deletes a dir across pages", async ({expect}) => {
-        const {publisher, send} = make_publisher([
-            {Contents: [{Key: 'd/1'}, {}], NextContinuationToken: 't'},
-            {},
-        ])
-        await publisher.delete_dir('d')
-        expect(sent(send, DeleteObjectsCommand)).toEqual(
-            [{Bucket: 'bkt', Delete: {Objects: [{Key: 'd/1'}, {Key: ''}]}}])
-        expect(sent(send, ListObjectsV2Command)[1]).toEqual(
-            {Bucket: 'bkt', Prefix: 'd/', ContinuationToken: 't'})
-    })
-
-    it("Invalidates paths, using a wildcard when there are many", async ({expect}) => {
-        const {publisher, createInvalidation} = make_publisher()
-        await publisher.invalidate(['/a', '/b'])
-        await publisher.invalidate([...Array(13).keys()].map(i => `/${i}`))
-        const batches = createInvalidation.mock.calls.map(c => (c[0] as {DistributionId:string,
-            InvalidationBatch:{Paths:unknown}}))
-        expect(batches[0]!.DistributionId).toBe('cfid')
-        expect(batches.map(b => b.InvalidationBatch.Paths)).toEqual([
-            {Quantity: 2, Items: ['/a', '/b']},
-            {Quantity: 1, Items: ['/*']},
-        ])
+    it("Invalidates the given paths", async ({expect}) => {
+        const {remote, createInvalidation} = make_remote()
+        await remote.invalidate(['/a', '/b/*'])
+        expect(createInvalidation).toHaveBeenCalledWith({DistributionId: 'cfid',
+            InvalidationBatch: {CallerReference: expect.any(String) as string,
+                Paths: {Quantity: 2, Items: ['/a', '/b/*']}}})
     })
 })
-

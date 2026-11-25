@@ -2,7 +2,7 @@
 import {describe, it, vi, beforeEach, afterEach} from 'vitest'
 
 import * as report from './commands/report.js'
-import {publish} from './commands/publish.js'
+import {publish_apply, publish_plan} from './commands/publish.js'
 import {serve} from './commands/serve.js'
 import {update_dist} from './commands/process.js'
 import {build_extra_overlay} from './parts/extra_overlay.js'
@@ -23,7 +23,7 @@ import {sections_process} from './data/sections.js'
 // Mock every command so the CLI only wires args through to them
 vi.mock('./commands/report.js', () => ({report_invalid_books: vi.fn(), report_incomplete: vi.fn(),
     report_items: vi.fn(), report_unprocessed: vi.fn(), report_invalid_meta: vi.fn()}))
-vi.mock('./commands/publish.js', () => ({publish: vi.fn()}))
+vi.mock('./commands/publish.js', () => ({publish_plan: vi.fn(), publish_apply: vi.fn()}))
 vi.mock('./commands/serve.js', () => ({serve: vi.fn()}))
 vi.mock('./commands/process.js', () => ({update_dist: vi.fn()}))
 vi.mock('./parts/extra_overlay.js', () => ({build_extra_overlay: vi.fn()}))
@@ -79,7 +79,12 @@ describe('CLI', () => {
         [['extra'], () => build_extra_overlay, []],
         [['serve'], () => serve, [undefined]],
         [['serve', '9000'], () => serve, [9000]],
-        [['publish', '--force'], () => publish, [true]],
+        [['publish', 'plan', 'bibles/a', 'bibles/*/extra.json'], () => publish_plan,
+            [{patterns: ['bibles/a', 'bibles/*/extra.json'], all: false}]],
+        [['publish', 'plan', '--since', 'abc', '--all'], () => publish_plan,
+            [{patterns: [], since: 'abc', all: true}]],
+        [['publish', 'apply', 'p1'], () => publish_apply, ['p1', false]],
+        [['publish', 'apply', 'p1', '--allow-delete'], () => publish_apply, ['p1', true]],
         [['clean'], () => clean_collection, []],
         [['report'], () => report.report_items, []],
         [['report-invalid-meta'], () => report.report_invalid_meta, []],

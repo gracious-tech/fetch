@@ -98,23 +98,13 @@ Don't publish a language with unexplained drift. When reporting back, list what 
 ## 5. Publish
 
 ```bash
-.bin/collector_official sections   # Builds the collector, writes dist/sections/ (+ unpublished)
+.bin/collector_official sections   # Builds the collector, writes dist/sections/
+git -C collection_official/dist add sections && git -C collection_official/dist commit -m "..."
+cd collection_official && node ../collector/dist/index.js publish plan sections
 ```
 
-`fetch-collector publish` uploads EVERYTHING queued in `collection_official/unpublished.txt` and
-refreshes the manifest. To publish only the sections (with the user's approval, after `aws sso
-login`), upload just that dir from within `collection_official/`:
-
-```bash
-node --input-type=module -e "
-import {PublisherAWS} from '../collector/dist/integrations/aws.js'
-import {remove_unpublished} from '../collector/dist/parts/unpublished.js'
-const publisher = new PublisherAWS()
-await publisher.upload_dir('dist/sections')
-await publisher.invalidate(['/sections/*', '/sections/'])
-remove_unpublished('sections')
-"
-```
+With the user's approval of the plan (after `aws sso login`), run the `publish apply <id>` it
+prints.
 
 Then check `https://v1.fetch.bible/sections/headings/index.json` lists the language. Commit the
 source JSON and the script's config change.

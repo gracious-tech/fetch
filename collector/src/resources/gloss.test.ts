@@ -1,6 +1,4 @@
 
-import {readFileSync} from 'node:fs'
-
 import {describe, it, vi} from 'vitest'
 
 import {update_glosses} from './gloss.js'
@@ -31,8 +29,6 @@ describe('update_glosses', () => {
         expect(download_glosses).toHaveBeenCalledTimes(1)
         expect(sources_to_dist).toHaveBeenCalledTimes(1)
         expect(update_manifest).toHaveBeenCalledTimes(1)
-        expect(readFileSync('unpublished.txt', 'utf8'))
-            .toBe('glosses/eng_gbt\nsearch/ot_gbt\nsearch/nt_gbt\n')
 
         await update_glosses(false)
         expect(download_glosses).toHaveBeenCalledTimes(1)

@@ -2,7 +2,6 @@ import {existsSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
 
 import {mkdir_exist, read_json, write_json, PKG_PATH} from '../parts/utils.js'
-import {add_unpublished} from '../parts/unpublished.js'
 import {dist_section_data, source_section_headings} from '../parts/schemas.js'
 
 import type {DistSectionData, DistSectionHeadings, DistSectionHeadingsIndex}
@@ -44,8 +43,6 @@ export function sections_process(){
     const ranges = Object.fromEntries(Object.entries(data.sections).map(
         ([book, sections]) => [book, sections.map(range_key).join(',')]))
     publish_headings(ranges)
-
-    add_unpublished(['sections'])
 }
 
 

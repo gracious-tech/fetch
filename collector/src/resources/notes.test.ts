@@ -34,7 +34,7 @@ describe('notes_process', () => {
         vi.restoreAllMocks()
     })
 
-    it("Writes html, txt and typst notes per book and marks ids unpublished", async ({expect}) => {
+    it("Writes html, txt and typst notes per book", async ({expect}) => {
         vi.spyOn(console, 'warn').mockImplementation(() => undefined)
         write_files({
             'sources/notes/tyndale/eng_tyndale/StudyNotes.xml': xml,
@@ -65,9 +65,6 @@ describe('notes_process', () => {
         expect(snippets.map(s => s.label))
             .toEqual(['eng_tyndale gen 1:2-1:3', 'eng_tyndale gen 1:1'])
 
-        // Both deleted and current ids need publishing
-        expect(readFileSync('unpublished.txt', 'utf8').split('\n'))
-            .toEqual(['notes/old_notes', 'notes/eng_tyndale', ''])
     })
 
     it("Processes each notes dir from its own source", async ({expect}) => {

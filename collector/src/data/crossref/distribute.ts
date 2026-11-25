@@ -2,7 +2,6 @@
 import {join} from 'node:path'
 
 import {mkdir_exist, write_json} from '../../parts/utils.js'
-import {add_unpublished} from '../../parts/unpublished.js'
 
 import type {Span} from './types'
 import type {ScoredLink} from './judged'
@@ -35,7 +34,6 @@ export function distribute(links:ScoredLink[]):void{
             write_json(join('dist', PUBLISH_DIR, name), group_links(included))
         }
     }
-    add_unpublished([PUBLISH_DIR])
 }
 
 

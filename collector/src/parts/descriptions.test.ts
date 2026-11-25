@@ -4,7 +4,6 @@ import {existsSync, readFileSync} from 'node:fs'
 import {describe, it, vi} from 'vitest'
 
 import {build_descriptions, update_descriptions} from './descriptions.js'
-import {read_unpublished, clear_unpublished} from './unpublished.js'
 import {use_temp_cwd, write_files} from './test_utils.js'
 
 import type {TranslationSourceMeta} from './types'
@@ -56,7 +55,7 @@ describe('update_descriptions()', () => {
             ([id, extra]) => [`sources/bibles/${id}/meta.json`, meta(extra)])))
     }
 
-    it("Writes per-language files and only flags changes", ({expect}) => {
+    it("Writes per-language files", ({expect}) => {
         vi.spyOn(console, 'info').mockImplementation(() => undefined)
         write_metas({eng_a: {description: "A"}, spa_b: {provenance: "RV"}, fra_c: {}})
 
@@ -64,12 +63,6 @@ describe('update_descriptions()', () => {
         expect(JSON.parse(readFileSync('dist/descriptions/bibles/eng.json', 'utf-8')))
             .toEqual({eng_a: {english: "A"}})
         expect(existsSync('dist/descriptions/bibles/fra.json')).toBe(false)
-        expect(read_unpublished()).toEqual(['descriptions/bibles'])
-
-        // Unchanged output isn't flagged
-        clear_unpublished()
-        update_descriptions(['eng_a', 'spa_b', 'fra_c'])
-        expect(read_unpublished()).toEqual([])
     })
 
     it("Removes files for languages without descriptions anymore", ({expect}) => {
@@ -79,13 +72,6 @@ describe('update_descriptions()', () => {
 
         update_descriptions(['eng_a'])
         expect(existsSync('dist/descriptions/bibles/spa.json')).toBe(false)
-        expect(read_unpublished()).toEqual(['descriptions/bibles'])
-
-        // Only a removal still flags as changed
-        clear_unpublished()
-        write_files({'dist/descriptions/bibles/spa.json': {spa_b: {english: "B"}}})
-        update_descriptions(['eng_a'])
-        expect(read_unpublished()).toEqual(['descriptions/bibles'])
     })
 
 })

@@ -6,7 +6,6 @@ import {describe, it, vi, beforeEach, afterEach} from 'vitest'
 import {update_dist} from './process.js'
 import {convert} from '../parts/usfmtc.js'
 import {update_manifest} from '../parts/manifest.js'
-import {add_unpublished} from '../parts/unpublished.js'
 import {build_extra_overlay} from '../parts/extra_overlay.js'
 import {use_temp_cwd, write_files} from '../parts/test_utils.js'
 import {test_meta, usx3_book, usx3_jude, usx3_bad_romans} from './test_utils.js'
@@ -15,7 +14,6 @@ import {test_meta, usx3_book, usx3_jude, usx3_bad_romans} from './test_utils.js'
 // Avoid Python and collection-wide steps (tested separately)
 vi.mock('../parts/usfmtc.js', () => ({convert: vi.fn()}))
 vi.mock('../parts/manifest.js', () => ({update_manifest: vi.fn()}))
-vi.mock('../parts/unpublished.js', () => ({add_unpublished: vi.fn()}))
 vi.mock('../parts/extra_overlay.js', () => ({build_extra_overlay: vi.fn()}))
 
 
@@ -78,7 +76,6 @@ describe('update_dist', () => {
             const extra = JSON.parse(readFileSync(`dist/bibles/${id}/extra.json`, 'utf8')) as
                 {book_names:Record<string, unknown>}
             expect(extra.book_names['jud']).toBeDefined()
-            expect(add_unpublished).toHaveBeenCalledWith([`bibles/${id}`])
             expect(read_meta(id).partial).toBeUndefined()
         }
 
@@ -137,7 +134,6 @@ describe('update_dist', () => {
         })
         await update_dist()
         expect(errors).toContain('FAILED update dist assets for: bad_meta')
-        expect(add_unpublished).toHaveBeenCalledExactlyOnceWith(['bibles/usx_test'])
         expect(existsSync('dist/bibles/usx_test/extra.json')).toBe(true)
     })
 
@@ -146,7 +142,8 @@ describe('update_dist', () => {
             'sources/bibles/usx_test/meta.json': test_meta('usx'),
             'sources/bibles/usx_test/usx/jud.usx': usx3_jude,
         })
-        vi.mocked(add_unpublished).mockImplementationOnce(() => {
+        // The first log is "Processing usx_test"
+        vi.mocked(console.info).mockImplementationOnce(() => {
             throw 'not an error'
         })
         await update_dist()

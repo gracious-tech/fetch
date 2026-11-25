@@ -300,15 +300,29 @@ How it works:
 - `.bin/collector_official <command>` rebuilds the collector, then runs it with
   `collection_official/` as the CWD (`config.yaml` holds the AWS bucket/CloudFront settings).
 - `download` extracts `sources/bibles/<id>/source.zip`; `process` converts sources into
-  `dist/bibles/<id>/` (5 formats + `extra.json`) and records changed dirs in `unpublished.txt`.
-- `node ../collector/dist/index.js publish` (from `collection_official/`, after `aws sso login`)
-  regenerates the manifest, uploads every entry in `unpublished.txt`, then deletes server dirs
-  not in the manifest. There is no per-translation publish.
-- Uploads **mirror** each dir: server files missing locally are deleted. A local dir that is
-  empty or mid-rebuild therefore wipes the live copy. Several sessions may share this folder
-  (a full `process` first clears every bible's dist formats), so check for running collector
-  processes and re-check the local dir right before any upload, and never publish while
-  another run is in progress.
+  `dist/bibles/<id>/` (5 formats + `extra.json`).
+- Several sessions may share this folder (a full `process` first clears every bible's dist
+  formats), so check for running collector processes before processing.
+
+Publishing the collection (from `collection_official/`, after `aws sso login`) only ever uploads
+**committed** dist content, read from git objects rather than the working tree, so another
+session's uncommitted or half-rebuilt files can never reach the server:
+
+1. Commit the change in `dist/` (only its own paths).
+2. `node ../collector/dist/index.js publish plan <paths/globs...>` diffs that scope of dist's
+   `HEAD` against the server (by MD5/ETag) and saves `.publish/plans/<id>.json`. Scope with
+   paths or globs relative to dist (`bibles/eng_bsb`, `bibles/*/extra.json`, `manifest.json`),
+   `--since <commit>` (every file changed in dist since then) or `--all`. Only differing files
+   are uploaded. Files on the server in scope but not in the commit are deleted. The plan
+   refuses to leave the manifest and server disagreeing (e.g. a listed resource missing).
+3. Show the user the summary (uploads, deletions, invalidations, warnings) and get approval.
+4. `node ../collector/dist/index.js publish apply <id>` (plus `--allow-delete` if the plan
+   deletes anything) uploads resources, then the manifest, then deletes, then invalidates
+   CloudFront. It holds `.publish/lock` and aborts if any planned file changed in dist or on
+   the server since planning (re-plan then). Applied plans are logged in `.publish/log.jsonl`.
+
+The manifest is only published when in scope, so after `process`/`manifest` changes it, commit
+and include `manifest.json`.
 
 ### Publishing
 

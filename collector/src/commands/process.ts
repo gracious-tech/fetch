@@ -9,7 +9,6 @@ import {JSDOM} from 'jsdom'
 
 import {pre_convert, pre_reverse, post_reverse} from '../patches/generic.js'
 import {update_manifest} from '../parts/manifest.js'
-import {add_unpublished} from '../parts/unpublished.js'
 import {concurrent, read_json, write_json, list_files, list_dirs} from '../parts/utils.js'
 import {translation_source_meta, write_translation_meta} from '../parts/schemas.js'
 import {build_native_extra, book_has_text} from '../parts/sections.js'
@@ -39,7 +38,6 @@ export async function update_dist(trans_id?:string){
         // Update assets for the translation
         try {
             await _update_dist_single(id, force)
-            add_unpublished([`bibles/${id}`])
         } catch (error){
             console.error(`FAILED update dist assets for: ${id}`)
             console.error(error instanceof Error ? error.stack : error)

@@ -21,3 +21,28 @@ The collector is a Node CLI for managing a collection. It's used to manage the o
 While you can technically use it to recreate the official collection, it is better to clone our existing collection rather than start from scratch, as there is a lot of meta data that has been manually improved.
 
 Run `npx fetch-collector --help` for usage.
+
+### Publishing
+
+The collector publishes to an AWS S3 bucket behind CloudFront (configured in `config.yaml`). Only content committed to git is published, so your collection's `dist` dir must be its own git repo:
+
+```bash
+git -C dist init
+git -C dist add -A
+git -C dist commit -m "Initial"
+```
+
+Publishing is then done in two steps, so you can review exactly what will change before anything does:
+
+```bash
+# Compare what's committed in dist with the server, for the given paths or globs
+npx fetch-collector publish plan bibles/eng_example manifest.json
+# Or everything changed since a commit, or everything at all
+npx fetch-collector publish plan --since <commit>
+npx fetch-collector publish plan --all
+
+# Apply the plan it saved (deletions also need --allow-delete)
+npx fetch-collector publish apply <plan-id>
+```
+
+Only files that differ from the server are uploaded. Applying is refused if the planned files have changed in git or on the server since the plan was made, so several people (or processes) can safely work on the same collection.

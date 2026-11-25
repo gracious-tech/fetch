@@ -4,7 +4,7 @@ import yargs from 'yargs'
 
 import {report_invalid_books, report_incomplete, report_items, report_unprocessed,
     report_invalid_meta} from './commands/report.js'
-import {publish} from './commands/publish.js'
+import {publish_apply, publish_plan} from './commands/publish.js'
 import {serve} from './commands/serve.js'
 import {update_dist} from './commands/process.js'
 import {build_extra_overlay} from './parts/extra_overlay.js'
@@ -70,8 +70,21 @@ await yargs(process.argv.slice(2))
         argv => serve(argv['port'] ? parseInt(argv['port'] as string) : undefined))
 
     // Publish
-    .command('publish', "Sync all resources", {force: {type: 'boolean'}},
-        argv => publish(!!argv['force']))
+    .command('publish', "Publish committed dist content (plan, review, then apply)",
+        yargs => yargs
+            .command('plan [patterns..]', "Diff a scope of dist's HEAD against the server and"
+                + " save a plan (patterns are paths or globs relative to dist)", {
+                since: {type: 'string', description: "Include files changed since this commit"},
+                all: {type: 'boolean', description: "Include everything"},
+            }, argv => publish_plan({
+                patterns: (argv['patterns'] as string[] | undefined) ?? [],
+                ...(argv['since'] && {since: argv['since']}),
+                all: !!argv['all'],
+            }))
+            .command('apply <plan>', "Apply a saved plan if dist and the server are unchanged", {
+                'allow-delete': {type: 'boolean', description: "Permit the plan's deletions"},
+            }, argv => publish_apply(argv['plan'] as string, !!argv['allow-delete']))
+            .demandCommand(1))
 
     // Maintenance
     .command('clean', "Remove any unnecessary files from the collection", {},

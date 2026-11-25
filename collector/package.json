@@ -1,6 +1,6 @@
 {
     "name": "@gracious.tech/fetch-collector",
-    "version": "1.0.1",
+    "version": "2.0.0",
     "description": "CLI for managing a fetch(bible) collection",
     "main": "dist/index.js",
     "type": "module",

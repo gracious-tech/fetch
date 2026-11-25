@@ -1,19 +1,20 @@
 
-import {sep} from 'node:path'
 import {readFileSync} from 'node:fs'
 
 import {parse as parse_yaml} from 'yaml'
-import {S3, ListObjectsV2Command, DeleteObjectsCommand} from '@aws-sdk/client-s3'
+import {S3, ListObjectsV2Command, DeleteObjectsCommand, GetObjectCommand, NoSuchKey}
+    from '@aws-sdk/client-s3'
 import {CloudFront} from '@aws-sdk/client-cloudfront'
 
-import {Publisher} from '../parts/publisher.js'
 import {generate_dir_index_content} from '../parts/indexes.js'
-
-import {validate} from '../parts/utils.js'
+import {concurrent, validate} from '../parts/utils.js'
 import {collection_config} from '../parts/schemas.js'
 
+import type {Remote} from '../parts/publish_plan.js'
 
-export class PublisherAWS extends Publisher {
+
+// The collection's S3 bucket (behind CloudFront) as a publishing remote
+export class RemoteAWS implements Remote {
 
     _s3:S3
     _bucket:string
@@ -22,7 +23,6 @@ export class PublisherAWS extends Publisher {
     _cf_id:string
 
     constructor(){
-        super()
         // Load config and init clients
         const raw_config:unknown = parse_yaml(readFileSync('config.yaml', 'utf-8'))
         const config = validate(raw_config, collection_config, 'config.yaml').integrations.aws
@@ -33,110 +33,96 @@ export class PublisherAWS extends Publisher {
         this._cf_id = config.cloudfront
     }
 
-    override async upload(key:string, body:Buffer|string, type:string){
-        // Upload a file to the bucket
-        await this._s3.putObject({
-            Bucket: this._bucket,
-            Key: key.replaceAll(sep, '/'),
-            Body: body,
-            ContentType: type,
-        })
+    // Every key under the prefix with its MD5 (fanning out per subdir when given a dir)
+    async list(prefix:string):Promise<Map<string, string>>{
+        const objects = new Map<string, string>()
+        if (prefix !== '' && !prefix.endsWith('/')){
+            await this._list_pages(prefix, false, objects)
+            return objects
+        }
+        const subdirs = await this._list_pages(prefix, true, objects)
+        await concurrent(subdirs.map(subdir => async () => {
+            await this._list_pages(subdir, false, objects)
+        }), 16)
+        return objects
     }
 
-    override generate_dynamic_index():string{
-        // Generate the S3 API-powered directory index page for this bucket
-        return generate_dir_index_content(this._bucket, this._region)
-    }
-
-    override async list_server_dirs(prefix:string):Promise<string[]>{
-        // List immediate "subdirectory" names under the given prefix using a delimiter
-        const dirs:string[] = []
+    // Add the objects under a prefix to the given map, returning any subdir prefixes
+    async _list_pages(prefix:string, delimit:boolean, objects:Map<string, string>):
+            Promise<string[]>{
+        const subdirs:string[] = []
         let continuation_token:string|undefined
         do {
             const response = await this._s3.send(new ListObjectsV2Command({
                 Bucket: this._bucket,
-                Prefix: `${prefix}/`,
-                Delimiter: '/',
-                ...(continuation_token && {ContinuationToken: continuation_token}),
-            }))
-            for (const common_prefix of response.CommonPrefixes ?? []){
-                // Strip the leading prefix and trailing slash to get the bare id
-                const id = (common_prefix.Prefix ?? '').slice(`${prefix}/`.length).replace(/\/$/, '')
-                if (id){
-                    dirs.push(id)
-                }
-            }
-            continuation_token = response.NextContinuationToken
-        } while (continuation_token)
-        return dirs
-    }
-
-    override async list_server_files(prefix:string):Promise<string[]>{
-        // List all object keys under the given prefix (recursive, paginated)
-        const keys:string[] = []
-        let continuation_token:string|undefined
-        do {
-            const response = await this._s3.send(new ListObjectsV2Command({
-                Bucket: this._bucket,
-                Prefix: `${prefix}/`,
+                Prefix: prefix,
+                ...(delimit && {Delimiter: '/'}),
                 ...(continuation_token && {ContinuationToken: continuation_token}),
             }))
             for (const obj of response.Contents ?? []){
                 if (obj.Key){
-                    keys.push(obj.Key)
+                    // ETag is the quoted MD5 except for multipart uploads (which contain a dash)
+                    const etag = (obj.ETag ?? '').replaceAll('"', '')
+                    objects.set(obj.Key, /^[0-9a-f]{32}$/.test(etag) ? etag : '')
                 }
             }
+            subdirs.push(...(response.CommonPrefixes ?? [])
+                .flatMap(common => common.Prefix ? [common.Prefix] : []))
             continuation_token = response.NextContinuationToken
         } while (continuation_token)
-        return keys
+        return subdirs
     }
 
-    override async delete_files(keys:string[]):Promise<void>{
-        // Delete the given object keys in batches (S3 allows up to 1000 per request)
+    // Names of the immediate subdirs of the given dir
+    async list_dirs(dir:string):Promise<string[]>{
+        const subdirs = await this._list_pages(`${dir}/`, true, new Map())
+        return subdirs.map(subdir => subdir.slice(dir.length + 1, -1)).filter(id => id)
+    }
+
+    // Contents of a key, or null if it doesn't exist
+    async get(key:string):Promise<string|null>{
+        try {
+            const response = await this._s3.send(new GetObjectCommand(
+                {Bucket: this._bucket, Key: key}))
+            return await response.Body?.transformToString('utf8') ?? ''
+        } catch (error){
+            if (error instanceof NoSuchKey){
+                return null
+            }
+            throw error
+        }
+    }
+
+    // Upload contents to a key
+    async put(key:string, body:Buffer|string, type:string):Promise<void>{
+        await this._s3.putObject({Bucket: this._bucket, Key: key, Body: body, ContentType: type})
+    }
+
+    // Delete the given keys
+    async delete(keys:string[]):Promise<void>{
+        // S3 allows up to 1000 keys per request, and reports failures rather than throwing
         for (let i = 0; i < keys.length; i += 1000){
-            await this._s3.send(new DeleteObjectsCommand({
+            const response = await this._s3.send(new DeleteObjectsCommand({
                 Bucket: this._bucket,
                 Delete: {Objects: keys.slice(i, i + 1000).map(key => ({Key: key}))},
             }))
-        }
-    }
-
-    override async delete_dir(server_path:string):Promise<void>{
-        // Delete all objects on S3 under the given path prefix (paginated)
-        let continuation_token:string|undefined
-        do {
-            const response = await this._s3.send(new ListObjectsV2Command({
-                Bucket: this._bucket,
-                Prefix: `${server_path}/`,
-                ...(continuation_token && {ContinuationToken: continuation_token}),
-            }))
-            const keys = (response.Contents ?? []).map(o => ({Key: o.Key ?? ''}))
-            if (keys.length){
-                await this._s3.send(new DeleteObjectsCommand({
-                    Bucket: this._bucket,
-                    Delete: {Objects: keys},
-                }))
+            if (response.Errors?.length){
+                throw new Error(`Failed to delete ${response.Errors.length} file(s), e.g. `
+                    + `${response.Errors[0]!.Key ?? '?'}: ${response.Errors[0]!.Message ?? ''}`)
             }
-            continuation_token = response.NextContinuationToken
-        } while (continuation_token)
+        }
     }
 
-    override async invalidate(paths:string[]){
-        // Request invalidation of given paths in CloudFront
-
-        // If invalidating too many paths, better to just use single wildcard
-        // NOTE AWS only gives 1000 free paths (wilcard = 1 path) per month
-        // NOTE AWS only allows 15 wildcard paths at one time
-        if (paths.length > 12){
-            paths = ['/*']
-        }
-
+    // Clear the given paths from the CloudFront cache
+    async invalidate(paths:string[]):Promise<void>{
         await this._cf.createInvalidation({DistributionId: this._cf_id, InvalidationBatch: {
             CallerReference: new Date().getTime().toString(),
-            Paths: {
-                Quantity: paths.length,
-                Items: paths,
-            },
+            Paths: {Quantity: paths.length, Items: paths},
         }})
+    }
+
+    // HTML of the S3 API-powered dir listing served for paths that don't exist
+    dynamic_index():string{
+        return generate_dir_index_content(this._bucket, this._region)
     }
 }

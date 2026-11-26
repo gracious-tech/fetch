@@ -33,6 +33,11 @@ Ark of the Covenant, tabernacle, covenant, elders). If they aren't, set `names` 
 this after a full run means translating everything twice (cmn: CSB's names, spa: NBV's "barco",
 "cofre" and "santuario").
 
+Also check the reference's headings are its own: the collector fills a translation's missing
+headings from a same-language sibling, so `extra.json` may hold another translation's (compare with
+`<para style="s1">` in its `usx/`). If they're borrowed, set `headings` (below). Example (fra):
+fra_sbl has none of its own; its `extra.json` shows the Catholic fra_ncl's ("Capharnaüm").
+
 
 ## 2. Configure the language
 
@@ -45,6 +50,8 @@ fetch.bible language code, plus a script suffix only where a language has severa
 - `names`: a Bible to spell names and key terms like instead of the reference, when the
   reference's names or terms would be unfamiliar to most readers (cmn: CSB retransliterates almost
   every name, so names follow the Chinese Union Version; spa: NBV's terms, so NVI's).
+- `headings`: a translation to show headings from, when the reference has none of its own (fra:
+  fra_lsg's, as fra_sbl is a modernised Segond).
 - `notes`: extra prompt rules, e.g. the casing to use (vie: Title Case everywhere).
 - `allowed`: a regex every character must match (catches wrong-script output).
 - `title_case`: for Title Case languages, the words that stay lowercase (enables a casing check).

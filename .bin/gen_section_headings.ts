@@ -50,6 +50,7 @@ interface LanguageConfig {
     name:string  // English name of the language (and script) for prompts
     reference:string|null  // Modern Protestant translation to follow (null if none suitable)
     names?:string  // Bible to spell names and key terms like, when the reference's aren't familiar
+    headings?:string  // Translation to show headings from, when the reference has none of its own
     notes?:string  // Extra language-specific guidance
     allowed?:RegExp  // Every character of a heading must match this
     title_case?:string[]  // Words that stay lowercase in Title Case (if the language uses it)
@@ -113,6 +114,13 @@ const LANGUAGES:Record<string, LanguageConfig> = {
         allowed: /[\p{Script=Arabic}\p{M}0-9 ،؛؟!:()«»“”\-–—…]/u,
         notes: "- Write Modern Standard Arabic without vowel marks (tashkeel), as the reference's "
             + "headings do (tanween on a final alif is fine)."},
+    // SBL's extra.json headings are borrowed from the Catholic fra_ncl, so show LSG's instead
+    fra: {language: 'fra', name: "French", reference: 'fra_sbl', headings: 'fra_lsg',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’“”«»\-–—…]/u,
+        notes: "- Use sentence case (only the first word and proper nouns capitalised), as the "
+            + "reference's headings do.\n- Use modern, natural French, not LSG's older wording.\n"
+            + "- Write the LORD as \"le Seigneur\" (not SEIGNEUR, l’Éternel or Yahvé).\n"
+            + "- Use the typographic apostrophe (’)."},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)
@@ -204,12 +212,15 @@ function load_english():Record<string, (VerseRange & {english:string})[]>{
 class Reference {
 
     extra:z.infer<typeof extra_schema>
+    heading_extra:z.infer<typeof extra_schema>  // Where headings come from (usually the same)
     translation:string
     texts = new Map<string, unknown[][][]|null>()
 
-    constructor(translation:string){
+    constructor(translation:string, headings_from?:string){
         this.translation = translation
         this.extra = read_json(dist_path(translation, 'extra.json'), extra_schema)
+        this.heading_extra = headings_from
+            ? read_json(dist_path(headings_from, 'extra.json'), extra_schema) : this.extra
     }
 
     // The reference's plain text for a book (null if it lacks the book)
@@ -227,12 +238,12 @@ class Reference {
         return this.texts.get(book)!
     }
 
-    // The reference's own headings that start within a range
+    // The reference's headings that start within a range
     headings(book:string, r:VerseRange):string[]{
-        return (this.extra.sections[book] ?? [])
+        return (this.heading_extra.sections[book] ?? [])
             .filter(s => in_range(r, s.start_chapter, s.start_verse))
             .map(s => s.heading ?? (s.start_verse === 1
-                ? this.extra.chapter_headings[book]?.[s.start_chapter] : '') ?? '')
+                ? this.heading_extra.chapter_headings[book]?.[s.start_chapter] : '') ?? '')
             .filter(Boolean)
     }
 
@@ -322,7 +333,12 @@ function translate_system(config:LanguageConfig, reference:Reference|null):strin
   Protestant ${reference?.translation}). Each section comes with that translation's opening text
   and its own headings there, so copy spellings from those (e.g. how it names God, Jesus, people
   and places). Follow its headings' capitalisation style too.`
-    const ref_rules = reference ? `${names_rule}
+    const headings_rule = config.headings ? `
+- The reference translation has no headings of its own, so the "reference headings" shown are
+  those of an older Protestant translation (${config.headings}): use them for heading style and
+  terms, but where their spellings or older wording differ from the reference text, follow the
+  reference text.` : ''
+    const ref_rules = reference ? `${names_rule}${headings_rule}
 - You may reuse one of the reference's headings verbatim when it says the same thing as the
   English heading, but the reference's sections don't always line up with ours: the English
   heading always decides the meaning.` : `
@@ -598,7 +614,7 @@ async function main(){
         return
     }
 
-    const reference = config.reference ? new Reference(config.reference) : null
+    const reference = config.reference ? new Reference(config.reference, config.headings) : null
     const source:SourceFile = read_source(id) ?? {...lang, reference: config.reference,
         model: MODEL, generated: today(), sections: {}}
 

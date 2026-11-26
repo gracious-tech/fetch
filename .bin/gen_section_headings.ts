@@ -121,6 +121,9 @@ const LANGUAGES:Record<string, LanguageConfig> = {
             + "reference's headings do.\n- Use modern, natural French, not LSG's older wording.\n"
             + "- Write the LORD as \"le Seigneur\" (not SEIGNEUR, l’Éternel or Yahvé).\n"
             + "- Use the typographic apostrophe (’)."},
+    ben: {language: 'ben', name: "Bengali", reference: 'ben_bib',
+        allowed: /[\p{Script=Bengali}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…।]/u,
+        notes: "- No trailing danda (।), as the reference's headings have none."},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)

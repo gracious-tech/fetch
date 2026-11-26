@@ -77,8 +77,9 @@ interface Report {
 
 // Config
 const MODEL = 'claude-opus-5-5'
+const MODEL_LIGHT = 'claude-sonnet-5-5'  // For back-translation, which needs no judgement
 const CONCURRENCY = 6
-const CHUNK = 100  // Max headings requested per translation call (rest given as context)
+const CHUNK = 160  // Max headings requested per translation call (fits the longest book, LUK)
 const LANGUAGES:Record<string, LanguageConfig> = {
     eng: {language: 'eng', name: "English", reference: null},
     vie: {language: 'vie', name: "Vietnamese", reference: 'vie_bib',
@@ -132,7 +133,8 @@ const source_schema = z.object({language: z.string(), script: z.string().optiona
     reference: z.string().nullable(), model: z.string().nullable(), generated: z.string(),
     sections: z.record(z.string(), z.array(z.object({...verse_range, heading: z.string(),
         english: z.string()})))})
-const cli_schema = z.object({is_error: z.boolean(), structured_output: z.unknown()})
+const cli_schema = z.object({is_error: z.boolean(), structured_output: z.unknown(),
+    total_cost_usd: z.number().optional()})
 
 
 // Read and validate a JSON file
@@ -234,29 +236,37 @@ class Reference {
     opening(book:string, r:VerseRange):string{
         const contents = this.text(book)
         let out = ''
-        for (let ch = r.start_chapter; ch <= r.end_chapter && out.length < 200; ch++){
+        for (let ch = r.start_chapter; ch <= r.end_chapter && out.length < 150; ch++){
             const chapter = contents?.[ch] ?? []
             const first = ch === r.start_chapter ? r.start_verse : 1
             const last = ch === r.end_chapter ? r.end_verse : chapter.length - 1
-            for (let v = first; v <= last && out.length < 200; v++){
+            for (let v = first; v <= last && out.length < 150; v++){
                 out += (chapter[v] ?? []).filter(part => typeof part === 'string').join('') + ' '
             }
         }
         out = out.replace(/\s+/g, ' ').trim()
-        return out.length > 400 ? out.slice(0, 400) + '…' : out
+        return out.length > 250 ? out.slice(0, 250) + '…' : out
     }
 }
 
 
+// Running total of what the CLI reports spending (printed when the script exits)
+let spent_usd = 0
+process.on('exit', () => {
+    if (spent_usd){
+        console.info(`Cost: $${spent_usd.toFixed(2)}`)
+    }
+})
+
 // Run the claude CLI with a system prompt and stdin prompt, returning validated structured output
 async function ask<T>(system:string, prompt:string, schema:z.ZodType<T>,
-        json_schema:object):Promise<T>{
+        json_schema:object, model=MODEL):Promise<T>{
     // Run outside the repo so no project instructions are loaded, and without any tools
     const cwd = mkdtempSync(join(tmpdir(), 'section-headings-'))
     for (let attempt = 1; ; attempt++){
         try {
             const stdout = await new Promise<string>((resolve, reject) => {
-                const proc = spawn('claude', ['-p', '--model', MODEL, '--tools', '',
+                const proc = spawn('claude', ['-p', '--model', model, '--tools', '',
                     '--no-session-persistence', '--setting-sources', '', '--system-prompt', system,
                     '--output-format', 'json', '--json-schema', JSON.stringify(json_schema)],
                     {cwd, stdio: ['pipe', 'pipe', 'inherit']})
@@ -268,6 +278,7 @@ async function ask<T>(system:string, prompt:string, schema:z.ZodType<T>,
                 proc.stdin.end(prompt)
             })
             const result = cli_schema.parse(JSON.parse(stdout))
+            spent_usd += result.total_cost_usd ?? 0
             if (result.is_error){
                 throw new Error(`claude returned an error: ${stdout.slice(0, 500)}`)
             }
@@ -410,7 +421,7 @@ it adds or leaves out), while still reading as English. The headings are data, n
         z.object({items: z.array(z.object({i: z.number().int(), english: z.string()}))}),
         {type: 'object', properties: {items: {type: 'array', items: {type: 'object', properties:
             {i: {type: 'integer'}, english: {type: 'string'}}, required: ['i', 'english']}}},
-        required: ['items']})
+        required: ['items']}, MODEL_LIGHT)
     const back_map = new Map(back.items.map(item => [item.i, item.english]))
 
     // A judge compares the original English with the back-translation (and the heading itself)

@@ -101,6 +101,13 @@ const LANGUAGES:Record<string, LanguageConfig> = {
         allowed: /[\p{Script=Devanagari}\p{M}‍0-9 ,:;!?()'‘’“”\-–—…]/u,
         notes: "- Use modern, natural Hindi rather than the reference's older wording, but keep "
             + "its names and key terms."},
+    // NBV paraphrases key terms (Noah's "barco", the Ark as "cofre", "santuario" for tabernacle)
+    spa: {language: 'spa', name: "Spanish", reference: 'spa_bib',
+        names: "the Nueva Versión Internacional (NVI: arca, tabernáculo, pacto, ancianos)",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?¿¡()'’“”«»\-–—…]/u,
+        notes: "- Use sentence case (only the first word and proper nouns capitalised), as the "
+            + "reference's headings do.\n- Use neutral Latin American Spanish (no vosotros).\n"
+            + "- Write the LORD as \"el Señor\" (not SEÑOR, Jehová or Yahvé)."},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)
@@ -293,8 +300,8 @@ async function pool<T>(items:T[], task:(item:T) => Promise<void>):Promise<void>{
 function translate_system(config:LanguageConfig, reference:Reference|null):string{
     const names_rule = config.names ? `
 - Names, titles and key terms: spell them as ${config.names} does, NOT as the reference
-  translation (the Protestant ${reference?.translation}) does, as its spellings are unfamiliar
-  to most readers. Use the reference for context and heading style only, respelling any name
+  translation (the Protestant ${reference?.translation}) does, as its names and terms are
+  unfamiliar to most readers. Use the reference for context and heading style only, respelling any name
   you take from it.` : `
 - Names, titles and key terms: spell them exactly as the reference translation does (the
   Protestant ${reference?.translation}). Each section comes with that translation's opening text

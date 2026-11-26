@@ -109,6 +109,10 @@ const LANGUAGES:Record<string, LanguageConfig> = {
         notes: "- Use sentence case (only the first word and proper nouns capitalised), as the "
             + "reference's headings do.\n- Use neutral Latin American Spanish (no vosotros).\n"
             + "- Write the LORD as \"el Señor\" (not SEÑOR, Jehová or Yahvé)."},
+    arb: {language: 'arb', name: "Arabic", reference: 'arb_bib',
+        allowed: /[\p{Script=Arabic}\p{M}0-9 ،؛؟!:()«»“”\-–—…]/u,
+        notes: "- Write Modern Standard Arabic without vowel marks (tashkeel), as the reference's "
+            + "headings do (tanween on a final alif is fine)."},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)

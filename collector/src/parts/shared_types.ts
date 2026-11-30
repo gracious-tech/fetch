@@ -196,7 +196,7 @@ export interface SectionHeadingsLanguage {
 }
 
 
-// sections/headings/<id>.json: the shared sections headed in one language
+// `sections/headings/<id>.json`: the shared sections headed in one language
 export interface DistSectionHeadings extends SectionHeadingsLanguage {
     sections:Record<string, SectionHeading[]>  // Book code -> every section in canonical order
 }

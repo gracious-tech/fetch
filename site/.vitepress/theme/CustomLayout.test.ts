@@ -14,9 +14,13 @@ const mocks = vi.hoisted(() => ({
     discover: vi.fn(),
     enhancer_options: [] as Record<string, unknown>[],
     render_doc: true,
+    frontmatter: {value: {} as Record<string, unknown>},
 }))
 
-vi.mock('vitepress', () => ({useRouter: () => mocks.router}))
+vi.mock('vitepress', () => ({
+    useRouter: () => mocks.router,
+    useData: () => ({frontmatter: mocks.frontmatter}),
+}))
 
 // Default layout renders a doc container only when the page has one
 vi.mock('vitepress/theme', () => ({default: {Layout: defineComponent({
@@ -48,6 +52,7 @@ describe('CustomLayout', () => {
         mocks.discover.mockClear()
         mocks.enhancer_options.length = 0
         mocks.render_doc = true
+        mocks.frontmatter.value = {}
         delete mocks.router.onAfterRouteChanged
         vi.unstubAllEnvs()
     })
@@ -87,6 +92,15 @@ describe('CustomLayout', () => {
         mount_layout()
         mocks.router.onAfterRouteChanged!('/home/')
         expect(mocks.discover).not.toHaveBeenCalled()
+    })
+
+    it("Skips enhancing pages that opt out via frontmatter", ({expect}) => {
+        mocks.frontmatter.value = {enhancer: false}
+        mount_layout()
+        expect(mocks.discover).not.toHaveBeenCalled()
+        mocks.frontmatter.value = {}
+        mocks.router.onAfterRouteChanged!('/next/')
+        expect(mocks.discover).toHaveBeenCalledTimes(1)
     })
 
     it("Stores scroll position before the enhancer pushes history", ({expect}) => {

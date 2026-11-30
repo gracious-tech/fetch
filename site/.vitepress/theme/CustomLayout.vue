@@ -9,7 +9,7 @@
 <script lang='ts' setup>
 
 import {onMounted} from 'vue'
-import {useRouter} from 'vitepress'
+import {useData, useRouter} from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 
 import {FetchClient} from '@gracious.tech/fetch-client'
@@ -20,6 +20,8 @@ const {Layout} = DefaultTheme
 
 const endpoint = import.meta.env.PROD ? 'https://v1.fetch.bible/' : 'http://localhost:8430/'
 const app_origin = import.meta.env.PROD ? 'https://app.fetch.bible' : 'http://localhost:8431'
+
+const {frontmatter} = useData()
 
 
 onMounted(() => {
@@ -34,17 +36,16 @@ onMounted(() => {
     })
     self.fetch_enhancer = enhancer  // Expose so can use in /access/enhancer/
 
-    useRouter().onAfterRouteChanged = to => {
+    // Enhance current page's doc unless it opts out via `enhancer: false` frontmatter
+    const enhance_doc = () => {
         const doc = document.querySelector<HTMLElement>('.vp-doc')
-        if (doc){
+        if (doc && frontmatter.value['enhancer'] !== false){
             enhancer.discover_bible_references(doc)
         }
     }
 
-    const doc = document.querySelector<HTMLElement>('.vp-doc')
-    if (doc){
-        enhancer.discover_bible_references(doc)
-    }
+    useRouter().onAfterRouteChanged = enhance_doc
+    enhance_doc()
 })
 
 

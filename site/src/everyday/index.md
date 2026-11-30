@@ -1,6 +1,7 @@
 ---
 title: Everyday Version
 description: A free, easy-to-read English Bible with familiar names, based on the Open English Translation.
+enhancer: false  # References are quoted from the EV, so don't show BSB popups
 ---
 
 # Everyday Version

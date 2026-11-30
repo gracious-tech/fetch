@@ -14,6 +14,10 @@ export default defineConfig({
         ['meta', {property: 'og:image', content: '/social.png'}],
         ['meta', {property: 'og:image:width', content: '1200'}],
         ['meta', {property: 'og:image:height', content: '630'}],
+        // Host serves home page HTML for unknown paths (e.g. /everyday without slash), which
+        // VitePress would hydrate as the real page, mixing both; so reload with slash before that
+        ['script', {}, `if (!/(\\/|\\.\\w+)$/.test(location.pathname)){`
+            + `location.replace(location.pathname + '/' + location.search + location.hash)}`],
     ],
     vite: {
         publicDir: '_public',

@@ -50,7 +50,9 @@ interface LanguageConfig {
     name:string  // English name of the language (and script) for prompts
     reference:string|null  // Modern Protestant translation to follow (null if none suitable)
     names?:string  // Bible to spell names and key terms like, when the reference's aren't familiar
-    headings?:string  // Translation to show headings from, when the reference has none of its own
+    // Translation to show headings from when the reference has none of its own (false: show none,
+    // e.g. when extra.json's are borrowed from an unsuitable sibling)
+    headings?:string|false
     notes?:string  // Extra language-specific guidance
     allowed?:RegExp  // Every character of a heading must match this
     title_case?:string[]  // Words that stay lowercase in Title Case (if the language uses it)
@@ -124,6 +126,86 @@ const LANGUAGES:Record<string, LanguageConfig> = {
     ben: {language: 'ben', name: "Bengali", reference: 'ben_bib',
         allowed: /[\p{Script=Bengali}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…।]/u,
         notes: "- No trailing danda (।), as the reference's headings have none."},
+    // BPM is the World English Bible in Portuguese; extra.json's headings are por_tft's "TEMA:"
+    // sentences (borrowed), and no Portuguese Bible here has headings of its own
+    por: {language: 'por', name: "Portuguese", reference: 'por_bpm', headings: false,
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’“”«»\-–—…]/u,
+        notes: "- Use Brazilian Portuguese and sentence case (only the first word and proper "
+            + "nouns capitalised), as modern Brazilian Bibles (NVI, NAA) do.\n"
+            + "- Write the LORD as \"o Senhor\" (not SENHOR, Jeová or Javé)."},
+    ind: {language: 'ind', name: "Indonesian", reference: 'ind_ayt',
+        allowed: /[\p{Script=Latin}0-9 .,:;!?()'’“”\-–—…]/u,
+        notes: "- Use Title Case, as the reference's headings do.",
+        title_case: ('dan di ke dari yang untuk dengan oleh atau dalam pada kepada bagi akan '
+            + 'tentang sebagai daripada atas terhadap karena tanpa setelah bersama melalui demi '
+            + 'adalah itu kepadaku kepada-Nya').split(' ')},
+    // ʼ (U+02BC) is the reference's apostrophe in ngʼ
+    swh: {language: 'swh', name: "Swahili", reference: 'swh_bib',
+        allowed: /[\p{Script=Latin}0-9 .,:;!?()'’ʼ“”\-–—…]/u,
+        notes: "- Capitalise every word (including Na, Wa, Ya, Katika), as the reference's "
+            + "headings do.",
+        title_case: []},
+    // Elberfelder (CSV edition) has no headings and uses Brethren terms (Versammlung, Wohnung)
+    deu: {language: 'deu', name: "German", reference: 'deu_elbbk',
+        names: "the Luther 2017 and Schlachter 2000 Bibles (Gemeinde, Stiftshütte, Bundeslade, "
+            + "Arche, Älteste)",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’‚‘„“»«\-–—…]/u,
+        notes: "- Follow the usual style of modern German Bible headings (Luther 2017, "
+            + "Schlachter 2000): nouns capitalised as German requires, otherwise lowercase.\n"
+            + "- Write the LORD as \"der Herr\" (not HERR or Jahwe)."},
+    pes: {language: 'pes', name: "Persian (Farsi)", reference: 'pes_bib',
+        allowed: /[\p{Script=Arabic}\p{M}‌0-9۰-۹ ،؛؟!:()«»\-–—…]/u,
+        notes: "- Use the zero-width non-joiner (U+200C) where Persian orthography needs it, as "
+            + "the reference does."},
+    // tur_ytc uses Yahve, Yeşua and Mariyam, so the Biblica NT (own headings) with familiar names
+    tur: {language: 'tur', name: "Turkish", reference: 'tur_bib',
+        names: "the Kutsal Kitap Yeni Çeviri (2001: Rab for the LORD, Tanrı for God, İsa, Meryem, "
+            + "Nuh'un gemisi, Antlaşma Sandığı, Buluşma Çadırı)",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’ʼ“”\-–—…]/u,
+        notes: "- Use sentence case (only the first word and proper nouns capitalised), as the "
+            + "reference's headings do.\n- The reference only has the New Testament, so OT "
+            + "sections come without its text."},
+    tha: {language: 'tha', name: "Thai", reference: 'tha_bib',
+        allowed: /[\p{Script=Thai}0-9 ,:;!?()“”\-–—…]/u,
+        notes: "- Use royal vocabulary (ทรง…) for God and Jesus, as the reference's headings do.\n"
+            + "- Don't insert zero-width spaces between words (the reference text has them; "
+            + "headings must not). Use a normal space only where Thai would."},
+    // Synodal (1876) is the only Russian Bible here, but its names are the ones all churches use
+    rus: {language: 'rus', name: "Russian", reference: 'rus_syn',
+        allowed: /[\p{Script=Cyrillic}0-9 .,:;!?()'’«»„“\-–—…]/u,
+        notes: "- Use modern, natural Russian (as in the Новый русский перевод or Современный "
+            + "перевод headings) rather than the reference's archaic wording, but keep its names "
+            + "and key terms.\n- Use sentence case (only the first word and proper nouns "
+            + "capitalised)."},
+    // Geo uses Isa and Rab for Muslim readers; Pakistani churches know the traditional forms
+    urd: {language: 'urd', name: "Urdu (Perso-Arabic script)", reference: 'urd_gvu',
+        names: "the traditional Urdu Bible (Kalam-e-Muqaddas: یسوع مسیح for Jesus, خداوند for "
+            + "the LORD and the Lord, خدا for God)",
+        allowed: /[\p{Script=Arabic}\p{M}‌0-9۰-۹ ،؛؟!:()«»“”\-–—…]/u,
+        notes: "- Don't add vowel marks beyond those Urdu usually writes (e.g. no full tashkeel)."},
+    // The 1910 text is archaic, but its names are those of the 개역개정 that churches use
+    kor: {language: 'kor', name: "Korean", reference: 'kor_old',
+        names: "the 개역개정 (Revised Korean, 1998)",
+        allowed: /[\p{Script=Hangul}\p{Script=Han}0-9 ,:;!?()'‘’“”\-–—…·]/u,
+        notes: "- Use modern Korean wording like the 개역개정's and 새번역's headings, not the "
+            + "reference's archaic forms.\n- Write in Hangul (no Hanja)."},
+    jpn: {language: 'jpn', name: "Japanese", reference: 'jpn_loc',
+        names: "the 新改訳2017 (e.g. マリア, not the reference's マリヤ)",
+        allowed: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー・0-9０-９、。「」『』（）！？：…―—]/u,
+        notes: "- Use modern Japanese like the 新改訳2017's and 聖書協会共同訳's headings, without "
+            + "spaces.\n- The reference only has the New Testament, so OT sections come without "
+            + "its text."},
+    // extra.json's headings are borrowed from the 1885 Diodati
+    ita: {language: 'ita', name: "Italian", reference: 'ita_riv', headings: false,
+        names: "the Nuova Riveduta 2006",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’“”«»\-–—…]/u,
+        notes: "- Use modern Italian like the Nuova Riveduta 2006's headings, and sentence case "
+            + "(only the first word and proper nouns capitalised).\n- Write the LORD as \"il "
+            + "Signore\" (not l'Eterno or Yahweh).\n- Use the typographic apostrophe (’)."},
+    tgl: {language: 'tgl', name: "Tagalog", reference: 'tgl_bib',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’ʼ“”\-–—…]/u,
+        notes: "- Use Title Case, as the reference's headings do.",
+        title_case: 'at ang ng sa kay ni na mga ay para o'.split(' ')},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)
@@ -215,14 +297,14 @@ function load_english():Record<string, (VerseRange & {english:string})[]>{
 class Reference {
 
     extra:z.infer<typeof extra_schema>
-    heading_extra:z.infer<typeof extra_schema>  // Where headings come from (usually the same)
+    heading_extra:z.infer<typeof extra_schema>|null  // Where headings come from (null: none)
     translation:string
     texts = new Map<string, unknown[][][]|null>()
 
-    constructor(translation:string, headings_from?:string){
+    constructor(translation:string, headings_from?:string|false){
         this.translation = translation
         this.extra = read_json(dist_path(translation, 'extra.json'), extra_schema)
-        this.heading_extra = headings_from
+        this.heading_extra = headings_from === false ? null : headings_from
             ? read_json(dist_path(headings_from, 'extra.json'), extra_schema) : this.extra
     }
 
@@ -243,10 +325,14 @@ class Reference {
 
     // The reference's headings that start within a range
     headings(book:string, r:VerseRange):string[]{
-        return (this.heading_extra.sections[book] ?? [])
+        const extra = this.heading_extra
+        if (!extra){
+            return []
+        }
+        return (extra.sections[book] ?? [])
             .filter(s => in_range(r, s.start_chapter, s.start_verse))
             .map(s => s.heading ?? (s.start_verse === 1
-                ? this.heading_extra.chapter_headings[book]?.[s.start_chapter] : '') ?? '')
+                ? extra.chapter_headings[book]?.[s.start_chapter] : '') ?? '')
             .filter(Boolean)
     }
 
@@ -276,6 +362,18 @@ process.on('exit', () => {
     }
 })
 
+// The useful part of a failed CLI run's JSON output (its message, not the usage stats)
+function cli_error(out:string):string{
+    try {
+        const parsed = z.object({result: z.unknown().optional(),
+            api_error_status: z.unknown().optional(), subtype: z.unknown().optional()})
+            .parse(JSON.parse(out))
+        return JSON.stringify(parsed).slice(0, 300)
+    } catch {
+        return out.slice(0, 300)
+    }
+}
+
 // Run the claude CLI with a system prompt and stdin prompt, returning validated structured output
 async function ask<T>(system:string, prompt:string, schema:z.ZodType<T>,
         json_schema:object, model=MODEL):Promise<T>{
@@ -292,22 +390,31 @@ async function ask<T>(system:string, prompt:string, schema:z.ZodType<T>,
                 proc.stdout.on('data', (chunk:Buffer) => { out += chunk.toString() })
                 proc.on('error', reject)
                 proc.on('close', code => code === 0 ? resolve(out)
-                    : reject(new Error(`claude exited with ${code}: ${out.slice(0, 500)}`)))
+                    : reject(new Error(`claude exited with ${code}: ${cli_error(out)}`)))
                 proc.stdin.end(prompt)
             })
             const result = cli_schema.parse(JSON.parse(stdout))
             spent_usd += result.total_cost_usd ?? 0
             if (result.is_error){
-                throw new Error(`claude returned an error: ${stdout.slice(0, 500)}`)
+                throw new Error(`claude returned an error: ${cli_error(stdout)}`)
             }
             return schema.parse(result.structured_output)
         } catch (error){
-            if (attempt >= 5){
+            // A subscription usage limit only lifts at its reset time, so wait it out without
+            // using up attempts (retrying sooner can't succeed)
+            if (/hit your [^"]*limit/.test(String(error))){
+                console.warn(`Usage limit, waiting 10 min: ${String(error).slice(0, 200)}`)
+                attempt--
+                await new Promise(resolve => setTimeout(resolve, 600_000 * (0.9 + Math.random() / 5)))
+                continue
+            }
+            if (attempt >= 8){
                 throw error
             }
-            // CLI failures are often brief rate limits, so back off before retrying
+            // CLI failures are often rate limits; jitter so parallel jobs don't retry in lockstep
             console.warn(`Retrying after: ${String(error).slice(0, 300)}`)
-            await new Promise(resolve => setTimeout(resolve, 30_000 * attempt))
+            const delay = Math.min(30_000 * attempt, 180_000) * (0.5 + Math.random())
+            await new Promise(resolve => setTimeout(resolve, delay))
         }
     }
 }
@@ -340,7 +447,10 @@ function translate_system(config:LanguageConfig, reference:Reference|null):strin
 - The reference translation has no headings of its own, so the "reference headings" shown are
   those of an older Protestant translation (${config.headings}): use them for heading style and
   terms, but where their spellings or older wording differ from the reference text, follow the
-  reference text.` : ''
+  reference text.` : config.headings === false ? `
+- The reference translation has no headings of its own, so only its text is shown: take names
+  and terms from it, and follow the usual heading style of modern Protestant ${config.name}
+  Bibles.` : ''
     const ref_rules = reference ? `${names_rule}${headings_rule}
 - You may reuse one of the reference's headings verbatim when it says the same thing as the
   English heading, but the reference's sections don't always line up with ours: the English

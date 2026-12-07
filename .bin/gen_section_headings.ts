@@ -172,7 +172,7 @@ const LANGUAGES:Record<string, LanguageConfig> = {
             + "headings must not). Use a normal space only where Thai would."},
     // Synodal (1876) is the only Russian Bible here, but its names are the ones all churches use
     rus: {language: 'rus', name: "Russian", reference: 'rus_syn',
-        allowed: /[\p{Script=Cyrillic}0-9 .,:;!?()'’«»„“\-–—…]/u,
+        allowed: /[\p{Script=Cyrillic}IVX0-9 .,:;!?()'’«»„“\-–—…]/u,  // Roman regnal numbers
         notes: "- Use modern, natural Russian (as in the Новый русский перевод or Современный "
             + "перевод headings) rather than the reference's archaic wording, but keep its names "
             + "and key terms.\n- Use sentence case (only the first word and proper nouns "
@@ -205,7 +205,8 @@ const LANGUAGES:Record<string, LanguageConfig> = {
     tgl: {language: 'tgl', name: "Tagalog", reference: 'tgl_bib',
         allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’ʼ“”\-–—…]/u,
         notes: "- Use Title Case, as the reference's headings do.",
-        title_case: 'at ang ng sa kay ni na mga ay para o'.split(' ')},
+        title_case: 'at ang ng sa kay ni na mga ay para o si sina nina kina nang may bilang'
+            .split(' ')},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)

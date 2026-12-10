@@ -48,7 +48,7 @@ const psalm_151_translations = ['eng_bst', 'eng_bstb', 'grc_bre', 'grc_lxx', 'mh
 
 // Translations whose orthography deliberately mixes scripts within words, so are exempt from the
 // homoglyph fix: Nafusi uses Greek γ/θ/δ/ε, Khanty Latin ŏ, and yns/kcc Cyrillic Ԑ/ԑ as Latin
-// letters. bel_bbb uses Latin "i" for Belarusian "і" throughout (pending a decision to fix).
+// letters. bel_bbb uses Latin "i" for Belarusian "і" throughout, an encoding habit left as-is.
 const homoglyph_exempt_translations =
     ['jbn_igsj', 'jbn_igj', 'kca_khpb', 'yns_seed', 'kcc_wft', 'bel_bbb']
 

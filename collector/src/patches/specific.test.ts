@@ -516,6 +516,11 @@ describe('pre_convert_specific other fixes', () => {
             + '\\c 50\n\\v 1-2 title fifty\n\\m \\v 3 body fifty\n')
         expect(pre_convert_specific('uig_cyr', 'psa', out)).toEqual(out)
     })
+
+    it("Replaces mai_erv's Gujarati anusvara with the Devanagari one", ({expect}) => {
+        const usfm = '\\v 17 चाંड़ि देब'
+        expect(pre_convert_specific('mai_erv', 'exo', usfm)).toEqual('\\v 17 चांड़ि देब')
+    })
 })
 
 

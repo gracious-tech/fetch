@@ -6,6 +6,7 @@
 // (detect the quirk, then apply) so a freshly downloaded source can be safely re-patched and a
 // future upstream-corrected revision is left untouched.
 
+import {fix_homoglyphs} from './homoglyphs.js'
 import {merge_overrange_verses, psalm_superscriptions_to_d} from './usx.js'
 import {usfm_drop_from_chapter, usfm_space_xref_split_wj, usfm_swap_chapters} from './usfm.js'
 import {
@@ -43,6 +44,13 @@ const ezra_nehemiah_translations = ['eng_bst', 'eng_bstb', 'grc_bre']
 // Translations whose Psalter appends the deuterocanonical Psalm 151, which the standard 150-psalm
 // structure can't hold (so it is pruned, flagged via meta.json `partial`)
 const psalm_151_translations = ['eng_bst', 'eng_bstb', 'grc_bre', 'grc_lxx', 'mhr_mmu']
+
+
+// Translations whose orthography deliberately mixes scripts within words, so are exempt from the
+// homoglyph fix: Nafusi uses Greek γ/θ/δ/ε, Khanty Latin ŏ, and yns/kcc Cyrillic Ԑ/ԑ as Latin
+// letters. bel_bbb uses Latin "i" for Belarusian "і" throughout (pending a decision to fix).
+const homoglyph_exempt_translations =
+    ['jbn_igsj', 'jbn_igj', 'kca_khpb', 'yns_seed', 'kcc_wft', 'bel_bbb']
 
 
 // Strip the deuterocanonical additions from Daniel so the canonical text fits standard numbering:
@@ -136,6 +144,11 @@ export function pre_convert(translation:string, book:string, contents:string):st
 
     // Restore word spaces lost where a cross-reference splits a words-of-Jesus span (eBible USFM)
     contents = usfm_space_xref_split_wj(contents)
+
+    // Replace lookalike letters from another script typed into a word (e.g. Cyrillic "е" in Latin)
+    if (!homoglyph_exempt_translations.includes(translation)){
+        contents = fix_homoglyphs(contents)
+    }
 
     return pre_convert_specific(translation, book, contents)
 }

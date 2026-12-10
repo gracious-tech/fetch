@@ -476,6 +476,12 @@ export function pre_convert_specific(translation:string, book:string, contents:s
             '$1\\f + \\fr 6:13 \\ft $2: \\fq $3\\f*')
     }
 
+    // mai_erv EXO 35:17 has a Gujarati anusvara (U+0A82) in a Devanagari word — use the Devanagari
+    // anusvara, which this translation favours over chandrabindu
+    if (translation === 'mai_erv' && book === 'exo'){
+        contents = contents.replace(/\u0A82/g, '\u0902')
+    }
+
     return contents
 }
 

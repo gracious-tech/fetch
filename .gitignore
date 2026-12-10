@@ -18,6 +18,9 @@ dist/
 /site/.vitepress/cache/
 coverage/
 
+# Local scratch data and logs
+/tmp/
+
 # Local Claude Code settings
 /.claude/settings.local.json
 

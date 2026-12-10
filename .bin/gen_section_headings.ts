@@ -207,6 +207,75 @@ const LANGUAGES:Record<string, LanguageConfig> = {
         notes: "- Use Title Case, as the reference's headings do.",
         title_case: 'at ang ng sa kay ni na mga ay para o si sina nina kina nang may bilang'
             .split(' ')},
+    // Indian languages: IRV where the Biblica text writes याहवेह etc. or uses non-traditional terms
+    mar: {language: 'mar', name: "Marathi", reference: 'mar_irv',
+        allowed: /[\p{Script=Devanagari}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u,
+        notes: "- Use modern, natural Marathi rather than the reference's older wording, but keep "
+            + "its names and key terms."},
+    tel: {language: 'tel', name: "Telugu", reference: 'tel_bib',
+        allowed: /[\p{Script=Telugu}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u},
+    // tam_bib uses இறைவன் for God; Tamil Protestants know தேவன். IRV's யெகோவா isn't the Union
+    // Version's கர்த்தர், which most Tamil Protestants read
+    tam: {language: 'tam', name: "Tamil", reference: 'tam_irv',
+        allowed: /[\p{Script=Tamil}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u,
+        notes: "- Use modern, natural Tamil rather than the reference's older wording, but keep "
+            + "its names and key terms.\n- Write the LORD as கர்த்தர் (vocative கர்த்தாவே), as "
+            + "the Tamil Union Version does, not யெகோவா."},
+    // guj_bib is New Testament only
+    guj: {language: 'guj', name: "Gujarati", reference: 'guj_irv',
+        allowed: /[\p{Script=Gujarati}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u,
+        notes: "- Use modern, natural Gujarati rather than the reference's older wording, but keep "
+            + "its names and key terms."},
+    kan: {language: 'kan', name: "Kannada", reference: 'kan_bib',
+        allowed: /[\p{Script=Kannada}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u},
+    mal: {language: 'mal', name: "Malayalam", reference: 'mal_bib',
+        allowed: /[\p{Script=Malayalam}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u},
+    pan: {language: 'pan', name: "Punjabi (Gurmukhi script)", reference: 'pan_irv',
+        allowed: /[\p{Script=Gurmukhi}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u,
+        notes: "- Use modern, natural Punjabi rather than the reference's older wording, but keep "
+            + "its names and key terms.\n- No trailing danda (।)."},
+    hau: {language: 'hau', name: "Hausa", reference: 'hau_bib',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’“”\-–—…]/u,
+        notes: "- Use sentence case (only the first word and proper nouns capitalised), as the "
+            + "reference's headings do.\n- Use the hooked letters (ɓ ɗ ƙ ƴ) and ’ as the reference "
+            + "does."},
+    // The only Amharic Bible here is the 1962 NT, without headings; its names are the familiar ones
+    amh: {language: 'amh', name: "Amharic", reference: 'amh_amh',
+        names: "the 1962 Amharic Bible (also for the Old Testament)",
+        allowed: /[\p{Script=Ethiopic}0-9 ፡።፣፤፥፦፧?!()«»“”\-–—…]/u,
+        notes: "- Use modern, natural Amharic (as in the New Amharic Standard Version's headings) "
+            + "rather than the reference's older wording, but keep its names and key terms.\n"
+            + "- Separate words with spaces, not ፡.\n- The reference only has the New Testament, "
+            + "so OT sections come without its text."},
+    yor: {language: 'yor', name: "Yoruba", reference: 'yor_bib',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’“”\-–—…]/u,
+        notes: "- Use sentence case and full tone marks and subdots, as the reference's headings "
+            + "do."},
+    ibo: {language: 'ibo', name: "Igbo", reference: 'ibo_bib',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’ʼ“”\-–—…]/u,
+        notes: "- Use sentence case, the dotted vowels (ị ọ ụ ṅ) and ʼ, as the reference does."},
+    // pol_bib is NT only; UBG's extra.json headings are pol_bib's
+    pol: {language: 'pol', name: "Polish", reference: 'pol_ubg',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’„”«»\-–—…]/u,
+        notes: "- Use modern, natural Polish rather than the reference's older wording, but keep "
+            + "its names and key terms.\n- Use sentence case.\n- Write the LORD as \"Pan\" (not "
+            + "PAN, Jahwe or Jehowa)."},
+    // ukr_bib is NT only; the other Ukrainian Bibles are Kulish's 1905 text
+    ukr: {language: 'ukr', name: "Ukrainian", reference: 'ukr_bib',
+        names: "the Ogienko Bible (Огієнко, 1962), the one Ukrainian Protestants use (also for the "
+            + "Old Testament)",
+        allowed: /[\p{Script=Cyrillic}IVX0-9 .,:;!?()'’«»„“\-–—…]/u,  // Roman regnal numbers
+        notes: "- Use sentence case.\n- Write the LORD as \"Господь\".\n- The reference only has "
+            + "the New Testament, so OT sections come without its text."},
+    mya: {language: 'mya', name: "Burmese", reference: 'mya_ojv',
+        names: "the Judson Bible where the reference differs",
+        allowed: /[\p{Script=Myanmar}0-9 ၊။()“”\-–—…]/u,
+        notes: "- Don't insert zero-width spaces (the reference has them between syllables; "
+            + "headings must not). Use a normal space only where Burmese would."},
+    // npi_bib writes याहवेह; ULB uses the standard Nepali Bible's परमप्रभु
+    npi: {language: 'npi', name: "Nepali", reference: 'npi_ulb', headings: 'npi_bib',
+        allowed: /[\p{Script=Devanagari}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u,
+        notes: "- Write the LORD as परमप्रभु (not याहवेह)."},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)
@@ -401,10 +470,11 @@ async function ask<T>(system:string, prompt:string, schema:z.ZodType<T>,
             }
             return schema.parse(result.structured_output)
         } catch (error){
-            // A subscription usage limit only lifts at its reset time, so wait it out without
-            // using up attempts (retrying sooner can't succeed)
-            if (/hit your [^"]*limit/.test(String(error))){
-                console.warn(`Usage limit, waiting 10 min: ${String(error).slice(0, 200)}`)
+            // Usage limits and expired logins only clear with time (or the user re-logging in), so
+            // wait them out without using up attempts (retrying sooner can't succeed)
+            if (/hit your [^"]*limit|Failed to authenticate|reached its time limit/
+                    .test(String(error))){
+                console.warn(`Usage limit/auth, waiting 10 min: ${String(error).slice(0, 200)}`)
                 attempt--
                 await new Promise(resolve => setTimeout(resolve, 600_000 * (0.9 + Math.random() / 5)))
                 continue

@@ -55,7 +55,8 @@ export function html_note_to_typst(html:string):string{
     const doc = new DOMParser().parseFromString(`<x>${html}</x>`, 'text/xml')
     const state:State = {out: '', after_inline_expr: false}
     process_children(state, doc.documentElement.childNodes)
-    return state.out
+    // Paragraph breaks only belong between content (a trailing one breaks Typst footnotes)
+    return state.out.trim()
 }
 
 

@@ -320,8 +320,8 @@ export function clean_note(body: string): string {
 
     let cleaned = body
 
-    // Remove wrapper
-    cleaned = cleaned.replace(/^<p(?:\s+class="[^"]+")?>([\s\S]+)<\/p>$/, '$1')
+    // Remove wrapper (any attributes, as some carry extras like `ts="sn-text -1v -5"`)
+    cleaned = cleaned.replace(/^<p\b[^>]*>([\s\S]+)<\/p>$/, '$1')
 
     // Remove links that refer this verse
     cleaned = cleaned.replace(/<span class="sn-ref">.*?<\/span>/g, '')

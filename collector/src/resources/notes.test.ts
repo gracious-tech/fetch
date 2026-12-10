@@ -67,6 +67,31 @@ describe('notes_process', () => {
 
     })
 
+    it("Never writes a body that starts or ends with whitespace", async ({expect}) => {
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+        // Wrapper with extra attributes (as in real data) and whitespace around the content
+        const padded = `<items release="1.5">
+<item name="John.1.1"><body><p class="sn-text" ts="sn-text -1v -5"><span class="sn-ref">1:1</span>
+ In the <span class="ital">beginning</span>
+</p></body></item>
+<item name="John.1.1-18"><body><p class="sn-text" ts="sn-text 10"> The Word </p></body></item>
+</items>`
+        write_files({'sources/notes/tyndale/eng_tyndale/StudyNotes.xml': padded})
+        await notes_process()
+
+        for (const format of ['html', 'txt', 'typst']){
+            const notes = read(`dist/notes/eng_tyndale/${format}/jhn.json`) as
+                {verses:Record<string, Record<string, string>>, ranges:{contents:string}[]}
+            const bodies = [...notes.ranges.map(r => r.contents),
+                ...Object.values(notes.verses).flatMap(verses => Object.values(verses))]
+            expect(bodies).toHaveLength(2)
+            for (const body of bodies){
+                expect(body, format).toEqual(body.trim())
+                expect(body, format).not.toContain('<p')
+            }
+        }
+    })
+
     it("Processes each notes dir from its own source", async ({expect}) => {
         vi.spyOn(console, 'warn').mockImplementation(() => undefined)
         write_files({

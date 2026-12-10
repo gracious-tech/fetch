@@ -37,7 +37,9 @@ export async function notes_process(){
     // Loop through available notes
     // NOTE So far hardcoded to just check for tyndale notes
     for (const id of list_dirs(join('sources', 'notes', 'tyndale'))){
-        const notes = tyndale.sources_to_dist(id)
+        // HTML is the source format, so pass through just to trim it like the others
+        const notes = Object.fromEntries(Object.entries(tyndale.sources_to_dist(id))
+            .map(([book, data]) => [book, map_note_bodies(data, body => body)]))
 
         // Convert to Typst first and confirm every note compiles before writing anything
         const typst_books = Object.fromEntries(Object.keys(notes).map(
@@ -62,60 +64,34 @@ export async function notes_process(){
 }
 
 
-// Convert HTML notes to plain text
-function notes_to_txt(notes:NotesData):NotesData{
-
-    const plain:NotesData = {
-        notes_id: notes.notes_id,
-        book: notes.book,
-        verses: {},
-        ranges: [],
-    }
-
-    for (const range of notes.ranges){
-        plain.ranges.push({
-            ...range,
-            contents: html_to_text(range.contents, {wordwrap: false}),
-        })
-    }
-
+// Apply a conversion to every note body, trimming the result so no format starts or ends a
+// body with whitespace (a trailing paragraph break breaks consumers like Typst footnotes)
+function map_note_bodies(notes:NotesData, convert:(body:string) => string):NotesData{
+    const verses:NotesData['verses'] = {}
     for (const ch in notes.verses){
-        plain.verses[ch] = {}
+        verses[ch] = {}
         for (const verse in notes.verses[ch]){
-            plain.verses[ch]![verse] =
-                html_to_text(notes.verses[ch]![verse]!, {wordwrap: false})
+            verses[ch]![verse] = convert(notes.verses[ch]![verse]!).trim()
         }
     }
+    return {
+        notes_id: notes.notes_id,
+        book: notes.book,
+        verses,
+        ranges: notes.ranges.map(range => ({...range, contents: convert(range.contents).trim()})),
+    }
+}
 
-    return plain
+
+// Convert HTML notes to plain text
+function notes_to_txt(notes:NotesData):NotesData{
+    return map_note_bodies(notes, body => html_to_text(body, {wordwrap: false}))
 }
 
 
 // Convert HTML notes to Typst markup (for compiling to print/PDF)
 function notes_to_typst(notes:NotesData):NotesData{
-
-    const typst:NotesData = {
-        notes_id: notes.notes_id,
-        book: notes.book,
-        verses: {},
-        ranges: [],
-    }
-
-    for (const range of notes.ranges){
-        typst.ranges.push({
-            ...range,
-            contents: html_note_to_typst(range.contents),
-        })
-    }
-
-    for (const ch in notes.verses){
-        typst.verses[ch] = {}
-        for (const verse in notes.verses[ch]){
-            typst.verses[ch]![verse] = html_note_to_typst(notes.verses[ch]![verse]!)
-        }
-    }
-
-    return typst
+    return map_note_bodies(notes, html_note_to_typst)
 }
 
 

@@ -304,6 +304,11 @@ describe('clean_note', () => {
         expect(cleaned).not.toContain('<p class="sn-text">')
     })
 
+    it('should strip a wrapping element that has extra attributes', ({expect}) => {
+        expect(clean_note('<p class="sn-text" ts="sn-text -1v -5"> Light shines.</p>'))
+            .toEqual('Light shines.')
+    })
+
     it('should remove any references to the current verse', ({expect}) => {
         expect(cleaned)
             .not

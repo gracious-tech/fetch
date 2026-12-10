@@ -103,7 +103,12 @@ describe('html_note_to_typst', () => {
         const chiasm = '<p class="sn-list-1">A God judges everyone the same</p>'
             + '<p class="sn-list-2">B Life is the reward</p>'
         expect(html_note_to_typst(chiasm))
-            .toEqual('A God judges everyone the same\n\nB Life is the reward\n\n')
+            .toEqual('A God judges everyone the same\n\nB Life is the reward')
+    })
+
+    it('never starts or ends with whitespace', ({expect}) => {
+        expect(html_note_to_typst(' <p class="sn-text" ts="sn-text -5"> Only para </p>\n'))
+            .toEqual('Only para')
     })
 
     it('renders data-ref spans as plain text (was clickable in HTML only)', ({expect}) => {

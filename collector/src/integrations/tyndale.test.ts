@@ -156,6 +156,35 @@ describe('study_notes_to_json', () => {
         warn.mockRestore()
     })
 
+    it("Keeps psalm superscription notes as verse 0", ({expect}) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+        const result = study_notes_to_json(`<items>
+            <item name="Ps.51.title"><body><p>Nathan</p></body></item>
+            <item name="Ps.151.title"><body><p>No such psalm</p></body></item>
+        </items>`, 'test')
+        expect(result['psa']!.verses).toEqual({51: {0: 'Nathan'}})
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('Skipped 1 Tyndale note'))
+        warn.mockRestore()
+    })
+
+    it("Drops skipped notes and warns about other multi-paragraph notes", ({expect}) => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+        const result = study_notes_to_json(`<items>
+            <item name="Rom.2.6-11"><body><p>Chiasm:</p><p class="sn-list-1">A</p></body></item>
+            <item name="Rom.1.1"><body><p>First</p><p>Second</p></body></item>
+        </items>`, 'test')
+        expect(result['rom']!.ranges).toEqual([])
+        expect(result['rom']!.verses).toEqual({1: {1: 'First'}})
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('Rom.1.1 has 2 paragraphs'))
+        expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('no longer applies'))
+
+        // A skip that never matches is reported (e.g. fixed or removed upstream)
+        warn.mockClear()
+        study_notes_to_json('<items></items>', 'test')
+        expect(warn).toHaveBeenCalledWith('Tyndale skip no longer applies: Rom.2.6-11')
+        warn.mockRestore()
+    })
+
     it("Sorts ranges in the same chapter by verse", ({expect}) => {
         const result = study_notes_to_json(`<items>
             <item name="Gen.1.5-6"><body><p>B</p></body></item>
@@ -222,7 +251,9 @@ describe('sources_to_dist', () => {
             .toBe('<span class="fbn-excerpt">deer</span> during')
         // Notes are labelled with the given id
         expect(result['2sa']!.notes_id).toBe('other_id')
-        expect(warn).toHaveBeenCalledTimes(2)
+        const fix_warnings = warn.mock.calls
+            .filter(([msg]) => String(msg).startsWith('Tyndale source fix no longer applies'))
+        expect(fix_warnings).toHaveLength(2)
         warn.mockRestore()
     })
 

@@ -28,6 +28,11 @@ const source_fixes:[string, string][] = [
 ]
 
 
+// Notes to omit entirely: Rom 2:6-11 is just an intro line plus a chiasm laid out as indented
+// paragraphs, which single-paragraph notes can't represent
+const skip_notes = ['Rom.2.6-11']
+
+
 // Generate the meta.json
 function _generate_meta(url:string, revision:number):CommonSourceMeta{
     return {
@@ -129,20 +134,37 @@ export function study_notes_to_json(xml:string, notes_id:string):Record<string, 
     const elements = select_elements('//item', doc)
     const serializer = new XMLSerializer()
     const invalid_refs:string[] = []
+    const unused_skips = new Set(skip_notes)
     elements.forEach((element: Element) => {
         const name = element.getAttribute('name') ?? ''
+        if (skip_notes.includes(name)){
+            unused_skips.delete(name)
+            return
+        }
         const reference = extract_reference(name)
         if ((!reference) || (reference.usx === '')) {
             // Move on. Unable to determine reference
             return
         }
         // Reject (and report) references to chapters/verses that don't exist
-        if (!is_valid_range(reference.usx, reference.start_chapter, reference.start_verse,
-            reference.end_chapter, reference.end_verse)){
+        // Psalm superscription notes (e.g. "Ps.51.title") parse as verse 0, so check the chapter
+        const is_title = name.endsWith('.title') && reference.start_verse === 0
+            && !reference.is_range
+        const valid = is_title
+            ? is_valid_range(reference.usx, reference.start_chapter, 1, reference.start_chapter, 1)
+            : is_valid_range(reference.usx, reference.start_chapter, reference.start_verse,
+                reference.end_chapter, reference.end_verse)
+        if (!valid){
             invalid_refs.push(name)
             return
         }
-        const body_element = select_elements('body/p', element)[0]
+        // Only the first paragraph is kept, so flag any new multi-paragraph notes upstream
+        const paragraphs = select_elements('body/p', element)
+        if (paragraphs.length > 1){
+            console.warn(`Tyndale note ${name} has ${paragraphs.length} paragraphs,`
+                + ` only the first is kept`)
+        }
+        const body_element = paragraphs[0]
         let body = (body_element !== undefined) ? serializer.serializeToString(body_element) : ''
         body = clean_note(body)
         if (!reference.is_range) {
@@ -169,6 +191,9 @@ export function study_notes_to_json(xml:string, notes_id:string):Record<string, 
     if (invalid_refs.length){
         console.warn(`Skipped ${invalid_refs.length} Tyndale note(s) with invalid references,`
             + ` e.g. ${JSON.stringify(invalid_refs.slice(0, 3))}`)
+    }
+    for (const name of unused_skips){
+        console.warn(`Tyndale skip no longer applies: ${name}`)
     }
 
     // Remove books with no notes

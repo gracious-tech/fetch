@@ -276,6 +276,141 @@ const LANGUAGES:Record<string, LanguageConfig> = {
     npi: {language: 'npi', name: "Nepali", reference: 'npi_ulb', headings: 'npi_bib',
         allowed: /[\p{Script=Devanagari}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u,
         notes: "- Write the LORD as परमप्रभु (not याहवेह)."},
+    // gaz_oocs is for Muslim readers (Allaahan, Iisaa); gaz_bib is the same text in Ethiopic script
+    gaz: {language: 'gaz', name: "West Central Oromo (Latin script, Qubee)", reference: 'gaz_bibl',
+        allowed: /[\p{Script=Latin}0-9 .,:;!?()'’ʼ“”\-–—…]/u,
+        notes: "- Use Title Case, as the reference's headings do.\n- Use ʼ (U+02BC) for the "
+            + "glottal stop, as the reference does.",
+        title_case: ['fi']},
+    // ron_1924 is Cornilescu in Cyrillic transliteration; the others are NT-only or partial. BTF
+    // is KJV-like (salvare, servitor, statute), so terms follow Cornilescu. Its extra.json
+    // headings are Ludari Luke's and psalm superscriptions
+    ron: {language: 'ron', name: "Romanian", reference: 'ron_btf', headings: false,
+        names: "the Cornilescu Bible (revised), the one Romanian Protestants read: Hristos, "
+            + "ucenici, mântuire, Mântuitor, slujitor, porunci/legi, juruință, cădelnițe, capacul "
+            + "ispășirii, chivotul legământului, cortul întâlnirii, prezbiteri for church elders",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’„”«»\-–—…]/u,
+        notes: "- Use sentence case, as modern Romanian Bible headings (NTR, Cornilescu revised) "
+            + "do.\n- Use ș and ț with comma below (not cedilla).\n- Write the LORD as \"Domnul\" "
+            + "(not DOMNUL, Iehova or Iahve)."},
+    // nld_1939 is Catholic (Jahweh), nld_dhs the 1917 Statenvertaling revision, nld_gbv NT only
+    nld: {language: 'nld', name: "Dutch", reference: 'nld_nbg',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’‘“”\-–—…]/u,
+        notes: "- Use modern, natural Dutch (as in the NBV21 or Herziene Statenvertaling "
+            + "headings) rather than the reference's older wording (no gij, der, des), but keep "
+            + "its names and key terms.\n- Use sentence case.\n- Write the LORD as \"de HEER\"."},
+    ceb: {language: 'ceb', name: "Cebuano", reference: 'ceb_bib',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’“”\-–—…]/u,
+        notes: "- Use Title Case, as the reference's headings do.",
+        title_case: ('sa ni mga nga ang si ug kang ka alang ngadto didto pang na og kay sila '
+            + 'bahin sang ning niini kanila apan batok ngadto').split(' ')},
+    som: {language: 'som', name: "Somali", reference: 'som_sim',
+        allowed: /[\p{Script=Latin}0-9 .,:;!?()'’“”\-–—…]/u,
+        notes: "- Capitalise every word, as the reference's headings do.",
+        title_case: []},
+    nya: {language: 'nya', name: "Chichewa (Nyanja)", reference: 'nya_bib',
+        allowed: /[\p{Script=Latin}0-9 .,:;!?()'’ʼ“”\-–—…]/u,
+        notes: "- Use Title Case, with the small linking words (ndi, kwa, la, ya, wa, za, pa, mu…) "
+            + "lowercase, as the reference's headings do.\n- Use ʼ (U+02BC) as in mʼnyumba, as the "
+            + "reference does.",
+        title_case: 'ndi kwa la ya wa a ku za cha pa mu mwa kuti ndipo kapena mʼ'.split(' ')},
+    swe: {language: 'swe', name: "Swedish", reference: 'swe_fol',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’”\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as "
+            + "\"Herren\" (not HERREN or Jahve)."},
+    // IRV is the only Assamese Bible here
+    asm: {language: 'asm', name: "Assamese", reference: 'asm_irv',
+        allowed: /[\p{Script=Bengali}\p{M}‌‍0-9 ,:;!?()'‘’“”\-–—…]/u,
+        notes: "- Use modern, natural Assamese rather than the reference's older wording, but "
+            + "keep its names and key terms.\n- No trailing danda (।)."},
+    // B21 (Protestant, 2026) has its own headings in extra.json; the others are Kralice-based
+    ces: {language: 'ces', name: "Czech", reference: 'ces_bible',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’„“\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Translate each English "
+            + "heading's meaning rather than copying the reference's (often creative) heading "
+            + "for that passage."},
+    // The only Hungarian Bible here is an NT with Károli-style wording
+    hun: {language: 'hun', name: "Hungarian", reference: 'hun_bib',
+        names: "the Revised Károli Bible (RÚF/Revideált Károli), also for the Old Testament",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’„”»«\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as \"az "
+            + "Úr\".\n- The reference only has the New Testament, so OT sections come without "
+            + "its text."},
+    run: {language: 'run', name: "Kirundi", reference: 'run_bib',
+        allowed: /[\p{Script=Latin}0-9 .,:;!?()'’“”\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Use ’ (U+2019) for "
+            + "elision (n’, y’), as the reference does."},
+    // hat_bsa uses French name forms (Jésus, Nicodème); Bib La is the Haitian Bible Society's
+    hat: {language: 'hat', name: "Haitian Creole", reference: 'hat_pds',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’“”\-–—…]/u,
+        notes: "- Use sentence case.\n- Use the standard Haitian Creole orthography of the "
+            + "reference (Jezi, Seyè a)."},
+    sna: {language: 'sna', name: "Shona", reference: 'sna_bib',
+        allowed: /[\p{Script=Latin}0-9 .,:;!?()'’ʼ“”\-–—…]/u,
+        notes: "- Follow the reference's casing: Title Case, with prefixed words written as one "
+            + "word with the capital after the prefix (kwaJesu, noKuedzwa, vaFarisi)."},
+    // Batch 5: languages whose speakers traditionally read the Bible a lot. Several only have a
+    // paraphrased ("Living") New Testament here, so names follow the Bible people know
+    // srp_latn is transliterated from this. NSP has modern wording but calls Noah's ark "пловило"
+    srp_cyrl: {language: 'srp', script: 'Cyrl', name: "Serbian (Cyrillic script, Ekavian)",
+        reference: 'srp_bibc',
+        allowed: /[\p{Script=Cyrillic}\p{M}0-9 .,:;!?()’„“”\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as "
+            + "\"Господ\".\n- Noah's ark is \"ковчег\" (Нојев ковчег), not \"пловило\"."},
+    // hrv_hrsdc and hrv_iva are Catholic (with deuterocanon or Jahve)
+    hrv: {language: 'hrv', name: "Croatian", reference: 'hrv_bib',
+        names: "the standard Croatian Bibles (Šarić, Zagreb Bible: Izaija, Ivan, Pavao, Noina "
+            + "korablja, Kovčeg saveza)",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’„“”»«\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as "
+            + "\"Gospodin\" (not Jahve).\n- The reference only has the New Testament, so OT "
+            + "sections come without its text."},
+    // The Living NT's headings are creative ("Salainen vieras"), so aren't shown
+    fin: {language: 'fin', name: "Finnish", reference: 'fin_bib', headings: false,
+        names: "the Finnish Church Bible of 1992 (Kirkkoraamattu)",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’”»\-–—…]/u,
+        notes: "- Use sentence case.\n- Write the LORD as \"Herra\".\n- The reference only has "
+            + "the New Testament, so OT sections come without its text."},
+    dan: {language: 'dan', name: "Danish", reference: 'dan_det', headings: false,
+        names: "the Danish Bible Society's authorised 1992 translation",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’”»«\-–—…]/u,
+        notes: "- Use modern Danish spelling and wording, not the reference's (1931).\n- Use "
+            + "sentence case (nouns lowercase).\n- Write the LORD as \"Herren\" (not HERREN)."},
+    slk: {language: 'slk', name: "Slovak", reference: 'slk_bib',
+        names: "the Slovak Protestant and ecumenical Bibles (Evanjelický preklad, Ekumenický "
+            + "preklad)",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’„“\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as "
+            + "\"Hospodin\".\n- The reference only has the New Testament, so OT sections come "
+            + "without its text."},
+    nob: {language: 'nob', name: "Norwegian Bokmål", reference: 'nob_bib',
+        names: "the Norwegian Bible Society's Bibel 2011 (Bokmål)",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’”»«\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as "
+            + "\"Herren\".\n- The reference only has the New Testament, so OT sections come "
+            + "without its text."},
+    // TPV is very literal, with its own explanatory headings and some chapters missing
+    lit: {language: 'lit', name: "Lithuanian", reference: 'lit_tpv', headings: false,
+        names: "the Lithuanian Bible Society's ecumenical Bible (Rubšys and Kavaliauskas)",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’„“\-–—…]/u,
+        notes: "- Use sentence case.\n- Write the LORD as \"Viešpats\" (not VIEŠPATS or Jahvė)."},
+    ekk: {language: 'ekk', name: "Estonian", reference: 'ekk_bib',
+        names: "the Estonian Bible Society's 1997 Bible",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’„“”\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as "
+            + "\"Issand\" (not Jehoova).\n- The reference only has the New Testament, so OT "
+            + "sections come without its text."},
+    // Both Belarusian Bibles use the classical orthography (Taraškievica)
+    bel: {language: 'bel', name: "Belarusian (classical orthography)", reference: 'bel_bbb',
+        headings: false,
+        allowed: /[\p{Script=Cyrillic}\p{M}0-9 .,:;!?()'’ʼ«»„“\-–—…]/u,
+        notes: "- Use sentence case.\n- Follow the reference's classical orthography (сьвет, "
+            + "Сьвяты).\n- Write the LORD as \"Госпад\" (not ГОСПАД)."},
+    isl: {language: 'isl', name: "Icelandic", reference: 'isl_bib', headings: false,
+        names: "the Icelandic Bible Society's 2007 Bible",
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()'’„“\-–—…]/u,
+        notes: "- Use sentence case.\n- Write the LORD as \"Drottinn\".\n- The reference only "
+            + "has the New Testament and Psalms, so most OT sections come without its text."},
 }
 
 // Paths (relative to repo root, resolved from this script's location so cwd doesn't matter)
@@ -670,7 +805,9 @@ function mechanical_checks(config:LanguageConfig, source:SourceFile)
                 mechanical.push(`${where}: trailing full stop`)
             }
             const words = entry.heading.split(/\s+/).slice(1)
-            const lower = words.filter(w => /^\p{Ll}/u.test(w) && !config.title_case?.includes(w))
+            // Prefixed words count as capitalised by any capital (Chichewa mʼNdende, Shona kwaJesu)
+            const lower = words.filter(w => /^\p{Ll}/u.test(w) && !/\p{Lu}/u.test(w)
+                && !config.title_case?.includes(w))
             if (config.title_case && lower.length > words.length * 0.4){
                 mechanical.push(`${where}: not in Title Case`)
             }

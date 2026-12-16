@@ -357,6 +357,12 @@ const LANGUAGES:Record<string, LanguageConfig> = {
         allowed: /[\p{Script=Cyrillic}IVX\p{M}0-9 .,:;!?()’„“”\-–—…]/u,  // Roman regnal numbers
         notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as "
             + "\"Господ\".\n- Noah's ark is \"ковчег\" (Нојев ковчег), not \"пловило\"."},
+    // Transliterated letter by letter from srp_cyrl (fix wording there, then retransliterate)
+    srp_latn: {language: 'srp', script: 'Latn', name: "Serbian (Latin script, Ekavian)",
+        reference: 'srp_bibl',
+        allowed: /[\p{Script=Latin}\p{M}0-9 .,:;!?()’„“”\-–—…]/u,
+        notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as "
+            + "\"Gospod\".\n- Noah's ark is \"kovčeg\" (Nojev kovčeg), not \"plovilo\"."},
     // hrv_hrsdc and hrv_iva are Catholic (with deuterocanon or Jahve)
     hrv: {language: 'hrv', name: "Croatian", reference: 'hrv_bib',
         names: "the standard Croatian Bibles (Šarić, Zagreb Bible: Izaija, Ivan, Pavao, Noina "

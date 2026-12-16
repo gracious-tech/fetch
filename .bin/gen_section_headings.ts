@@ -354,7 +354,7 @@ const LANGUAGES:Record<string, LanguageConfig> = {
     // srp_latn is transliterated from this. NSP has modern wording but calls Noah's ark "пловило"
     srp_cyrl: {language: 'srp', script: 'Cyrl', name: "Serbian (Cyrillic script, Ekavian)",
         reference: 'srp_bibc',
-        allowed: /[\p{Script=Cyrillic}\p{M}0-9 .,:;!?()’„“”\-–—…]/u,
+        allowed: /[\p{Script=Cyrillic}IVX\p{M}0-9 .,:;!?()’„“”\-–—…]/u,  // Roman regnal numbers
         notes: "- Use sentence case, as the reference's headings do.\n- Write the LORD as "
             + "\"Господ\".\n- Noah's ark is \"ковчег\" (Нојев ковчег), not \"пловило\"."},
     // hrv_hrsdc and hrv_iva are Catholic (with deuterocanon or Jahve)
@@ -403,7 +403,7 @@ const LANGUAGES:Record<string, LanguageConfig> = {
     // Both Belarusian Bibles use the classical orthography (Taraškievica)
     bel: {language: 'bel', name: "Belarusian (classical orthography)", reference: 'bel_bbb',
         headings: false,
-        allowed: /[\p{Script=Cyrillic}\p{M}0-9 .,:;!?()'’ʼ«»„“\-–—…]/u,
+        allowed: /[\p{Script=Cyrillic}IVX\p{M}0-9 .,:;!?()'’ʼ«»„“\-–—…]/u,  // Roman regnal numbers
         notes: "- Use sentence case.\n- Follow the reference's classical orthography (сьвет, "
             + "Сьвяты).\n- Write the LORD as \"Госпад\" (not ГОСПАД)."},
     isl: {language: 'isl', name: "Icelandic", reference: 'isl_bib', headings: false,

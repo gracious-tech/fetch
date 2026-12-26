@@ -177,3 +177,22 @@ export const english_abbrev_include:readonly [string, string][] = Object.freeze(
 // E.g. "So. 1" is ok but not "So 1 cat"
 export const english_abbrev_exclude:readonly string[] =
     Object.freeze(["is", "so", "at", "am", "me", "he", "hi"])
+
+
+// Characters that mark a chapter number in Chinese, Japanese, and Korean (篇/편 are for Psalms)
+export const cjk_chapter_marks = '章篇장편'
+
+
+// Characters that mark a verse number in Chinese, Japanese, and Korean
+export const cjk_verse_marks = '節节절'
+
+
+// Characters that can come before a chapter or verse number (e.g. 第5章)
+export const cjk_number_prefixes = '第제'
+
+
+// Characters used for ranges in CJK text that aren't in Unicode's Dash category
+export const cjk_range_seps = 'ー～'
+
+// Same, but only when there are no spaces around it (since "1:1 ~5 min" isn't a range)
+export const cjk_range_seps_unspaced = '~至'

@@ -163,16 +163,6 @@ describe('pre_convert_specific', () => {
         expect(pre_convert_specific('spa_pddpt', 'mat', out)).toEqual(out)
     })
 
-    it("Restores swh_swa MAT 6:13's leaked doxology footnote", ({expect}) => {
-        const usfm = '\\v 13 Usitutie, lakini utuokoe na yule Mwovu. is Baadhi ya makala za zamani'
-            + ' zina; Kwa kuwa ufalme ni wako. Amina.  \n\\v 14 Next\n'
-        const out = pre_convert_specific('swh_swa', 'mat', usfm)
-        expect(out).toEqual('\\v 13 Usitutie, lakini utuokoe na yule Mwovu.\\f + \\fr 6:13 \\ft '
-            + 'Baadhi ya makala za zamani zina: \\fq Kwa kuwa ufalme ni wako. Amina.\\f*\n'
-            + '\\v 14 Next\n')
-        expect(pre_convert_specific('swh_swa', 'mat', out)).toEqual(out)
-    })
-
     it("Leaves an unrelated translation untouched", ({expect}) => {
         const usfm = '\\c 1\n\\p\n\\v 1 hello\n'
         expect(pre_convert_specific('xyz_abc', 'gen', usfm)).toEqual(usfm)

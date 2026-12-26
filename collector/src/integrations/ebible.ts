@@ -46,6 +46,7 @@ const IGNORE = [
 
     // Ignored for being too questionable
     'spav1602p',  // A KJV update of the original Valera from 1602
+    'swh1850',  // Labelled as Krapf's 1850 version but is a modern text, and lacks Philippians
 
     // Ignored for not having a complete book (and unlikely to ever do so)
     'kld',  // Old collection of snippets, not complete books

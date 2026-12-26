@@ -468,14 +468,6 @@ export function pre_convert_specific(translation:string, book:string, contents:s
             .replace(/(<verse [^>]*sid="[^"]*"\s*\/>)\]\]/g, '$1')
     }
 
-    // swh_swa MAT 6:13's footnote on the doxology leaked into the verse text, with "is" left from
-    // its marker — restore it as a footnote ("Some old manuscripts have: For yours is…")
-    if (translation === 'swh_swa' && book === 'mat'){
-        contents = contents.replace(
-            /(yule Mwovu\.) is (Baadhi ya makala za zamani zina); ([^\\\n]+?)\s*$/m,
-            '$1\\f + \\fr 6:13 \\ft $2: \\fq $3\\f*')
-    }
-
     // mai_erv EXO 35:17 has a Gujarati anusvara (U+0A82) in a Devanagari word — use the Devanagari
     // anusvara, which this translation favours over chandrabindu
     if (translation === 'mai_erv' && book === 'exo'){

@@ -35,6 +35,7 @@ const ISO_ROWS = [
     ['tig', '', 'I', 'L', "Tigre"],  // CLDR locale lacks a name for itself
     ['hbo', '', 'I', 'H', "Ancient Hebrew"],  // Not living, rtl from likely script
     ['awk', '', 'I', 'E', "Awabakal"],  // Not living, local name overridden
+    ['grc', '', 'I', 'H', "Ancient Greek"],  // Not living, local name overridden
     ['aaa', '', 'I', 'L', "Ghotuo label"],  // English name only in population data
     ['zzz', '', 'I', 'L', "Fake"],  // No data anywhere
 ].map(([three, two, scope, type, name]) => [three, '', '', two, scope, type, name, ''].join('\t'))
@@ -74,6 +75,7 @@ describe('gen_language_data', () => {
         // Overrides and non-living languages
         expect(languages['cmn']).toMatchObject({english: "Chinese", local: "中文"})
         expect(languages['awk']).toMatchObject({local: "Awabakal", pop: null})
+        expect(languages['grc']).toMatchObject({local: "Ἑλληνική", pop: null})
         expect(languages['hbo']).toMatchObject({pop: null, direction: 'rtl'})
 
         // Directions (incl. inherited from macrolanguage)

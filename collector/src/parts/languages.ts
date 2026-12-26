@@ -84,6 +84,7 @@ const overrides:LanguageDataPartial = {
         */
         cmn: {local: '中文', english: "Chinese"},  // TODO Change to "Mandarin" when aliasing done
         awk: {local: 'Awabakal'},  // Population data uses region name by mistake, no CLDR data
+        grc: {local: 'Ἑλληνική'},  // Population data has the romanised name stuck on the end
         hbo: {direction: 'rtl'},  // No CLDR direction data
     },
     language2to3: {

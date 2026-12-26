@@ -36,6 +36,11 @@ const ISO_ROWS = [
     ['hbo', '', 'I', 'H', "Ancient Hebrew"],  // Not living, rtl from likely script
     ['awk', '', 'I', 'E', "Awabakal"],  // Not living, local name overridden
     ['grc', '', 'I', 'H', "Ancient Greek"],  // Not living, local name overridden
+    // Overridden languages must all exist
+    ...['crj', 'crl', 'kca', 'maz', 'mbl', 'mmc', 'npi', 'pes', 'maq', 'mib', 'nch', 'nhe', 'nhw',
+        'poh', 'zad'].map(code => [code, '', 'I', 'L', code]),
+    ['pao', '', 'I', 'L', "Northern Paiute"],  // Inverted in population data
+    ['ncj', '', 'I', 'L', "Northern Puebla Nahuatl"],  // Has code appended in population data
     ['aaa', '', 'I', 'L', "Ghotuo label"],  // English name only in population data
     ['zzz', '', 'I', 'L', "Fake"],  // No data anywhere
 ].map(([three, two, scope, type, name]) => [three, '', '', two, scope, type, name, ''].join('\t'))
@@ -72,7 +77,12 @@ describe('gen_language_data', () => {
         expect(languages['zzz']).toEqual({english: "Fake", local: "Fake", pop: 0,
             direction: 'ltr'})
 
+        // Catalogue-style names are tidied
+        expect(languages['pao']!.local).toBe("Northern Paiute")
+        expect(languages['ncj']!.local).toBe("masehual tla’tol")
+
         // Overrides and non-living languages
+        expect(languages['pes']).toMatchObject({local: "فارسی"})
         expect(languages['cmn']).toMatchObject({english: "Chinese", local: "中文"})
         expect(languages['awk']).toMatchObject({local: "Awabakal", pop: null})
         expect(languages['grc']).toMatchObject({local: "Ἑλληνική", pop: null})

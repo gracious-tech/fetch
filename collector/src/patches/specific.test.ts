@@ -147,6 +147,14 @@ describe('pre_convert_specific', () => {
         expect(pre_convert_specific('tha_bib', 'gen', out)).toEqual(out)
     })
 
+    it("Replaces mya_bib's word-segmentation slashes, including beside tags", ({expect}) => {
+        const usx = '<para style="p">ယေရှု/က<note>ဘတ်/၁၀၀</note>/ရှိ</para>'
+        const out = pre_convert_specific('mya_bib', 'mat', usx)
+        expect(out).toEqual(
+            '<para style="p">ယေရှု\u200Bက<note>ဘတ်\u200B၁၀၀</note>\u200Bရှိ</para>')
+        expect(pre_convert_specific('mya_bib', 'mat', out)).toEqual(out)
+    })
+
     it("Leaves tha_bib slashes alone once no Thai word is slash-separated", ({expect}) => {
         const usx = '<para style="p">ข้อ 1/2 และ ข้อ 3</para>'
         expect(pre_convert_specific('tha_bib', 'gen', usx)).toEqual(usx)

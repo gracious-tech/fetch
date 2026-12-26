@@ -449,11 +449,12 @@ export function pre_convert_specific(translation:string, book:string, contents:s
         contents = contents.replace(/\\c 2 *\n(?:\\[qb]\d* *\n)*(?=\\c 2[^\d])/, '')
     }
 
-    // tha_bib (USX) separates every Thai word with "/" (a word-segmentation artifact) — replace
-    // each with a zero-width space (Thai's usual break hint), or drop it beside whitespace. A
-    // space-flanked " / " is a genuine poetic line divider in footnote quotes so is kept. Gated
-    // on a slash between Thai letters so an upstream-fixed revision is left untouched.
-    if (translation === 'tha_bib' && /[\u0E00-\u0E7F]\/[\u0E00-\u0E7F]/.test(contents)){
+    // tha_bib and mya_bib (USX) separate every word with "/" (a word-segmentation artifact) —
+    // replace each with a zero-width space (these scripts' usual break hint), or drop it beside
+    // whitespace. A space-flanked " / " is a genuine poetic line divider in footnote quotes so is
+    // kept. Gated on a slash between letters so an upstream-fixed revision is left untouched.
+    if ((translation === 'tha_bib' && /[\u0E00-\u0E7F]\/[\u0E00-\u0E7F]/.test(contents))
+            || (translation === 'mya_bib' && /[\u1000-\u109F]\/[\u1000-\u109F]/.test(contents))){
         // Split on tags so only text nodes are touched (odd indexes are the captured tags)
         contents = contents.split(/(<[^>]*>)/).map((part, i) => i % 2 ? part
             : part.replace(/(\s?)\/(\s?)/g, (slash, before:string, after:string) =>

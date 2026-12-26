@@ -43,6 +43,7 @@ const IGNORE = [
     'hltmcsb',  // 'hlt' is the same but includes strongs
     'aeu',  // Same as aeb but LTR formatting?
     'hebwlc',  // Same text as hboWLC
+    'ukr1996',  // Same text as 'ukr1871' (ukr_pan)
 
     // Ignored for being too questionable
     'spav1602p',  // A KJV update of the original Valera from 1602

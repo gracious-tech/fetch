@@ -84,7 +84,25 @@ const overrides:LanguageDataPartial = {
         */
         cmn: {local: '中文', english: "Chinese"},  // TODO Change to "Mandarin" when aliasing done
         awk: {local: 'Awabakal'},  // Population data uses region name by mistake, no CLDR data
-        grc: {local: 'Ἑλληνική'},  // Population data has the romanised name stuck on the end
+        // Population data has romanisations, codes, or several names run together
+        crj: {local: 'ᐄᔨᔫ ᐊᔨᒨᓐ'},
+        crl: {local: 'ᐄᔨᔫ ᐊᔨᒨᓐ'},
+        grc: {local: 'Ἑλληνική'},
+        kca: {local: 'ханты ясаӈ'},
+        maz: {local: 'Jñatrjo'},
+        mbl: {local: "Tikmũ'ũn Yĩy'ax"},
+        mmc: {local: 'Jñatjo'},
+        // CLDR only has these under their macrolanguage
+        npi: {local: 'नेपाली'},
+        pes: {local: 'فارسی'},
+        // Spanish names keep their Spanish word order (see tidy_local_name)
+        maq: {local: 'Mazateco Chiquihuitlán'},
+        mib: {local: 'Mixteco Atatláhuca'},
+        nch: {local: 'Náhuatl Huasteca Central'},
+        nhe: {local: 'Náhuatl Huasteca Oriental'},
+        nhw: {local: 'Nahuatl Huasteca Occidental'},
+        poh: {local: 'Poqomchi Occidental'},
+        zad: {local: 'Zapoteco Yaganiza'},
         hbo: {direction: 'rtl'},  // No CLDR direction data
     },
     language2to3: {
@@ -144,7 +162,7 @@ export async function gen_language_data(){
         const english_name = english[three] || (two && english[two])
             || population[three]?.english || label
         const entry:MetaLanguage = {
-            local: population[three]?.local || english_name,
+            local: tidy_local_name(population[three]?.local ?? '') || english_name,
             english: english_name,
             pop: row.type === 'L' ? (population[three]?.pop ?? 0) : null,
             direction: 'ltr',  // Will be overriden later if data available
@@ -232,6 +250,14 @@ export async function gen_language_data(){
     // Verify the combined result (e.g. every language has non-empty names) before saving
     write_json(join('sources', 'languages.json'),
         validate(data, language_data, 'generated language data'), true)
+}
+
+
+// Tidy catalogue-style names in population data, e.g. "Paiute, Northern" and "tla’tol (ncj)"
+function tidy_local_name(name:string):string{
+    return name.replace(/\s+/g, ' ').trim()
+        .replace(/^([^(]+) \([a-z]{3}\)$/, '$1')
+        .replace(/^([^,(]+), ([^,(]+)$/, '$2 $1')
 }
 
 

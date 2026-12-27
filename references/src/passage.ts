@@ -18,7 +18,8 @@
 
 import {parse_int} from './utils.js'
 import {books_ordered, book_names_english, english_abbrev_include,
-    english_abbrev_exclude} from './data.js'
+    english_abbrev_exclude, cjk_chapter_marks, cjk_number_prefixes, cjk_range_seps,
+    cjk_range_seps_unspaced, cjk_verse_marks} from './data.js'
 import {last_verse} from './last_verse.js'
 
 
@@ -38,13 +39,27 @@ export type BookNamesArg = Record<string, string>|[string, string][]
 const single_chapter_books = ['2jn', '3jn', 'jud', 'oba', 'phm']
 
 
+// Regexs for normalising the CJK way of writing chapters and verses (e.g. 第5章14節)
+const cjk_chapter_sep = new RegExp(`[${cjk_chapter_marks}](?=\\d)`, 'gu')
+const cjk_chapter_mark = new RegExp(`[${cjk_chapter_marks}]`, 'u')
+const cjk_marks = new RegExp(`[${cjk_chapter_marks}${cjk_verse_marks}]`, 'gu')
+const range_sep = `[\\p{Dash}${cjk_range_seps}${cjk_range_seps_unspaced}]`
+const range_seps = new RegExp(range_sep, 'gu')
+const cjk_number_prefix = new RegExp(`[${cjk_number_prefixes}] ?(?=\\d+[abc]? ?`
+    + `(?:${range_sep} ?\\d+[abc]? ?)?`
+    + `[${cjk_chapter_marks}${cjk_verse_marks}])`, 'gu')
+const cjk_verse_only = new RegExp(`^[^:：.${cjk_chapter_marks}]+[${cjk_verse_marks}]$`, 'u')
+
+
 // Parse verses reference string into an object (but does not validate numbers)
 export function _verses_str_to_obj(ref:string){
 
     // Clean ref
     ref = ref.replace(/ /g, '')  // Remove spaces
         .replace(/\./g, ':').replace(/：/gu, ':')  // Normalise chap/verse seperators to common colon
-        .replace(/\p{Dash}/gu, '-')  // Normalise range separators to common hyphen
+        .replace(cjk_chapter_sep, ':')  // Chapter marker also acts as a seperator (5章14節)
+        .replace(cjk_marks, '')  // Any other markers aren't needed to parse
+        .replace(range_seps, '-')  // Normalise range separators to common hyphen
 
     // Init props
     let start_chapter:number|undefined
@@ -321,8 +336,8 @@ export class PassageReference {
         // Conform book_names to a list
         const book_names_list = Array.isArray(book_names) ? book_names : Object.entries(book_names)
 
-        // Trim
-        reference = reference.trim()
+        // Trim, and remove prefix for numbers as it isn't part of the book name (第5章)
+        reference = reference.trim().replace(cjk_number_prefix, '')
 
         // Find start of first digit, except if start of string (e.g. 1 Sam)
         let verses_start = reference.slice(1).search(/\d/) + 1
@@ -348,10 +363,14 @@ export class PassageReference {
         const verses_str = reference.slice(verses_start)
         let verses = _verses_str_to_obj(verses_str)
 
-        // Interpret single digits as verses for single chapter books
+        // Interpret single digits as verses for single chapter books (unless marked as a chapter)
         if (single_chapter_books.includes(book_code) && verses.start_chapter
-                && verses.start_verse === undefined && verses.end_verse === undefined){
+                && verses.start_verse === undefined && verses.end_verse === undefined
+                && !cjk_chapter_mark.test(verses_str)){
             verses = _verses_str_to_obj('1:' + verses_str)
+        } else if (cjk_verse_only.test(verses_str)){
+            // Don't mistake a verse for a chapter when chapter is missing (e.g. 創世記3節)
+            verses = _verses_str_to_obj(':' + verses_str)
         }
 
         return new PassageReference({book: book_code, ...verses})

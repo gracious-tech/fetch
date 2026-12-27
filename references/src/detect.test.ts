@@ -214,6 +214,97 @@ describe('detect_references', () => {
 })
 
 
+describe('detect_references (CJK)', () => {
+
+    const detect = (text:string) => {
+        const names = {gen: '創世記', psa: '詩篇', jhn: 'ヨハネの福音書', jud: 'ユダの手紙'}
+        return [...detect_references(text, names, [], 1, false)]
+            .map(match => [match.text, match.ref.toString()])
+    }
+
+    it("Detects chapter and verse markers", ({expect}) => {
+        expect(detect('創世記1章')).toEqual([['創世記1章', 'Genesis 1']])
+        expect(detect('創世記1章2節')).toEqual([['創世記1章2節', 'Genesis 1:2']])
+        expect(detect('創世記 1章 2節')).toEqual([['創世記 1章 2節', 'Genesis 1:2']])
+        expect(detect('創世記第1章2節')).toEqual([['創世記第1章2節', 'Genesis 1:2']])
+        expect(detect('創世記1章2')).toEqual([['創世記1章2', 'Genesis 1:2']])
+        expect(detect('詩篇23篇1節')).toEqual([['詩篇23篇1節', 'Psalms 23:1']])
+        expect(detect('創世記第1章第2節')).toEqual([['創世記第1章第2節', 'Genesis 1:2']])
+        expect(detect('創世記2章4a節')).toEqual([['創世記2章4a節', 'Genesis 2:4']])
+    })
+
+    it("Detects single chapter books", ({expect}) => {
+        expect(detect('ユダの手紙3節')).toEqual([['ユダの手紙3節', 'Jude 1:3']])
+        expect(detect('ユダの手紙1章3節')).toEqual([['ユダの手紙1章3節', 'Jude 1:3']])
+        expect(detect_references('ユダの手紙1章', {jud: 'ユダの手紙'}).next().value?.ref.type)
+            .toBe('book')
+    })
+
+    it("Detects ranges", ({expect}) => {
+        expect(detect('創世記1章1–2節')).toEqual([['創世記1章1–2節', 'Genesis 1:1-2']])
+        expect(detect('創世記1：1ー2')).toEqual([['創世記1：1ー2', 'Genesis 1:1-2']])
+        expect(detect('創世記1章1節～2章3節'))
+            .toEqual([['創世記1章1節～2章3節', 'Genesis 1:1-2:3']])
+        expect(detect('創世記1章～3章')).toEqual([['創世記1章～3章', 'Genesis 1-3']])
+        expect(detect('創世記1章1~2節')).toEqual([['創世記1章1~2節', 'Genesis 1:1-2']])
+        expect(detect('創世記1:1至2:3')).toEqual([['創世記1:1至2:3', 'Genesis 1:1-2:3']])
+        expect(detect('創世記1:1至5を読む')).toEqual([['創世記1:1至5', 'Genesis 1:1-5']])
+        expect(detect('創世記1章1至2節')).toEqual([['創世記1章1至2節', 'Genesis 1:1-2']])
+        expect(detect('創世記第1～3章')).toEqual([['創世記第1～3章', 'Genesis 1-3']])
+        expect(detect('創世記第1章～第3章')).toEqual([['創世記第1章～第3章', 'Genesis 1-3']])
+    })
+
+    it("Detects in Simplified Chinese and Korean", ({expect}) => {
+        expect(detect_references('创世记1章1–2节', {gen: '创世记'}, [], 1, false)
+            .next().value?.ref.toString()).toBe('Genesis 1:1-2')
+        expect(detect_references('창세기 1장 1–2절', {gen: '창세기'}, [], 1, false)
+            .next().value?.ref.toString()).toBe('Genesis 1:1-2')
+        expect(detect_references('시편 제23편 1절', {psa: '시편'}, [], 1, false)
+            .next().value?.ref.toString()).toBe('Psalms 23:1')
+    })
+
+    it("Allows text directly after a reference", ({expect}) => {
+        expect(detect('創世記1章1節を読む')).toEqual([['創世記1章1節', 'Genesis 1:1']])
+        expect(detect('創世記1章を読む')).toEqual([['創世記1章', 'Genesis 1']])
+        expect(detect('創世記1:12を読む')).toEqual([['創世記1:12', 'Genesis 1:12']])
+        expect(detect('創世記1:1-12を読む')).toEqual([['創世記1:1-12', 'Genesis 1:1-12']])
+        expect(detect('創世記1章1節 1 初めに')).toEqual([['創世記1章1節', 'Genesis 1:1']])
+    })
+
+    it("Doesn't mistake a chapter prefix for a book", ({expect}) => {
+        const names = {gen: '創世記', '1co': 'コリント人への手紙第一'}
+        expect([...detect_references('創世記1章1節、第3章4節', names, [], 1, false)]
+            .map(match => match.ref.toString())).toEqual(['Genesis 1:1', 'Genesis 3:4'])
+    })
+
+    it("Doesn't mistake other numbers for references", ({expect}) => {
+        expect(detect('創世記5人')).toEqual([])
+        expect(detect('創世記1.5人')).toEqual([['創世記1', 'Genesis 1']])  // Not 1:5
+        expect(detect('創世記3節')).toEqual([])  // Chapter is missing
+        expect(detect('創世記3章 5～6人')).toEqual([['創世記3章', 'Genesis 3']])
+        expect(detect('創世記1章 3.5時間')).toEqual([['創世記1章', 'Genesis 1']])
+        expect(detect('創世記1:1 ~5分')).toEqual([['創世記1:1', 'Genesis 1:1']])
+        expect(detect('創世記5 至 10 分')).toEqual([['創世記5', 'Genesis 5']])
+        expect(detect('創世記1章1節、5人')).toEqual([['創世記1章1節', 'Genesis 1:1']])
+    })
+
+    it("Detects additional references", ({expect}) => {
+        expect(detect('創世記1章1節、3節、2章4節、5章；ヨハネの福音書3章16節')).toEqual([
+            ['創世記1章1節', 'Genesis 1:1'],
+            ['3節', 'Genesis 1:3'],
+            ['2章4節', 'Genesis 2:4'],
+            ['5章', 'Genesis 5'],
+            ['ヨハネの福音書3章16節', 'John 3:16'],
+        ])
+        expect(detect('創世記1章、3節、第4章')).toEqual([
+            ['創世記1章', 'Genesis 1'],
+            ['3節', 'Genesis 1:3'],
+            ['第4章', 'Genesis 4'],
+        ])
+    })
+})
+
+
 describe('detect_references (edge cases)', () => {
 
     const detect = (text:string) => [...detect_references(text)].map(match => match.ref.toString())

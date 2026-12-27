@@ -60,6 +60,24 @@ describe('license_from_text', () => {
             .toEqual({license: 'cc-by', url: 'https://creativecommons.org/licenses/by/4.0/'})
     })
 
+    it("Leaves out Markdown and punctuation around a license URL", ({expect}) => {
+        const cc = 'https://creativecommons.org/licenses'
+        expect(license_from_text(`Licensed under [${cc}/by-sa/4.0/](${cc}/by-sa/4.0/) terms`))
+            .toEqual({license: 'cc-by-sa', url: `${cc}/by-sa/4.0/`})
+        expect(license_from_text(`Licensed under CC BY-NC-ND (${cc}/by-nc-nd/4.0) terms`))
+            .toEqual({license: 'cc-by-nc-nd', url: `${cc}/by-nc-nd/4.0/`})
+        expect(license_from_text(`Licensed under CC BY-NC (${cc}/by-nc/4.0/).`))
+            .toEqual({license: 'cc-by-nc', url: `${cc}/by-nc/4.0/`})
+    })
+
+    it("Keeps the rest of a license URL", ({expect}) => {
+        expect(license_from_text('See https://creativecommons.org/licenses/by-sa/3.0/igo/, thanks'))
+            .toEqual({license: 'cc-by-sa', url: 'https://creativecommons.org/licenses/by-sa/3.0/igo/'})
+        expect(license_from_text(
+            'See http://creativecommons.org/publicdomain/zero/1.0/; no rights reserved'))
+            .toEqual({license: 'public', url: 'https://creativecommons.org/publicdomain/zero/1.0/'})
+    })
+
     it("Falls back to public domain wording when no URL is recognised", ({expect}) => {
         expect(license_from_text('See https://creativecommons.org/licenses/by-xx/ (public domain)'))
             .toEqual({license: 'public', url: ''})
